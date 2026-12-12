@@ -28,7 +28,6 @@ export async function POST(request: Request) {
     const companyName = String(body?.companyName || "").trim();
     const plan = String(body?.plan || "").trim();
     const quantity = Number(body?.quantity || 0);
-    const annualFee = Number(body?.annualFee || 0);
     const amount = Number(body?.amount || 0);
     const type = String(body?.type || "").trim();
     const couponCode = body?.couponCode || null;
@@ -60,12 +59,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
 
-    if (!annualFee || annualFee <= 0)
-      return NextResponse.json(
-        { success: false, error: "Valid annual fee is required" },
-        { status: 400 }
-      );
-
     if (!amount || amount <= 0)
       return NextResponse.json(
         { success: false, error: "Valid amount is required" },
@@ -87,7 +80,6 @@ export async function POST(request: Request) {
       companyName,
       plan,
       quantity,
-      annualFee,
       couponCode,
       description: "New License Purchase",
       custom_fields: [
@@ -111,7 +103,7 @@ export async function POST(request: Request) {
     // -------------------------------
     const paystackPayload = {
       email,
-      amount: amount * 100,
+      amount: Math.round(amount * 100),
       currency: "NGN",
       reference,
       metadata,
@@ -167,7 +159,7 @@ export async function POST(request: Request) {
       reference,
     });
   } catch (error) {
-    console.error("🔥 SERVER CRASH:", error);
+    console.error("SERVER CRASH:", error);
     return NextResponse.json(
       { success: false, error: "Something went wrong initializing payment" },
       { status: 500 }
