@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import TrafficStatsStrip from "@/components/TrafficStatsStrip";
 
 /* -----------------------------
    TYPES
@@ -237,6 +238,11 @@ export default function AdminDashboardPage() {
             <span>Pending Requests:</span>
             <span>{stats.pendingLicenseRequests}</span>
           </div>
+        </div>
+
+        {/* WEBSITE TRAFFIC MONITORING */}
+        <div className="rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-2xs">
+          <TrafficStatsStrip />
         </div>
 
         {loading ? (

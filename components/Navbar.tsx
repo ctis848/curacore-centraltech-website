@@ -52,12 +52,6 @@ export default function Navbar() {
           <Link href="/pricing" className="hover:text-[#0A1628] transition">
             Pricing
           </Link>
-          <Link
-            href="/buy"
-            className="text-[#2563EB] font-bold hover:text-blue-700 transition"
-          >
-            Buy
-          </Link>
 
           {/* AUTH ROUTES */}
           <Link
@@ -111,14 +105,6 @@ export default function Navbar() {
         </Link>
         <Link href="/pricing" onClick={toggleMenu} className="hover:text-[#0A1628]">
           Pricing
-        </Link>
-
-        <Link
-          href="/buy"
-          onClick={toggleMenu}
-          className="text-[#2563EB] font-bold hover:text-blue-700"
-        >
-          Buy
         </Link>
 
         {/* AUTH ROUTES */}

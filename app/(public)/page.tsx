@@ -6,7 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import EnhancedTestimonials from "@/components/EnhancedTestimonials";
 import EMRCarousel from "@/components/EMRCarousel";
-import WhatsAppButton from "@/components/WhatsAppButton";
 
 type CurrencyCode = "NGN" | "USD";
 const NGN_PER_USD = 1600;
@@ -105,24 +104,24 @@ export default function HomePage() {
               digital hospital.
             </p>
 
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3.5 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-nowrap items-stretch sm:items-center gap-3 pt-1">
               <Link
-                href={`/buy?currency=${currency}`}
-                className="bg-[#0A1628] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition text-center"
+                href={`/pricing?currency=${currency}#checkout`}
+                className="bg-[#0A1628] text-white px-5 py-3.5 rounded-full text-xs sm:text-sm font-semibold shadow-xs hover:bg-slate-800 transition text-center whitespace-nowrap"
               >
                 Buy License ({formatRate(5)}/mo+)
               </Link>
 
               <Link
                 href="/products"
-                className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition text-center"
+                className="border border-slate-300 bg-white text-[#0A1628] px-5 py-3.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-slate-50 transition text-center whitespace-nowrap"
               >
                 Discover the Technology
               </Link>
 
               <Link
                 href="/download"
-                className="bg-[#2563EB] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
+                className="bg-[#2563EB] text-white px-5 py-3.5 rounded-full text-xs sm:text-sm font-semibold shadow-xs hover:bg-blue-700 transition text-center whitespace-nowrap"
               >
                 Experience the EMR App
               </Link>
@@ -230,7 +229,7 @@ export default function HomePage() {
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
               <Link
-                href={`/buy?currency=${currency}`}
+                href={`/pricing?currency=${currency}#checkout`}
                 className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
               >
                 Begin Your Digital Transformation
@@ -267,8 +266,6 @@ export default function HomePage() {
           </div>
         </section>
       </div>
-
-      <WhatsAppButton />
     </>
   );
 }

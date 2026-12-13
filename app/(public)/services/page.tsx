@@ -111,7 +111,7 @@ export default function ServicesPage() {
 
           <div className="flex flex-wrap gap-3.5 pt-1">
             <Link
-              href={`/buy?currency=${currency}`}
+              href={`/pricing?currency=${currency}#checkout`}
               className="bg-[#0A1628] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
             >
               Buy License Now
@@ -195,7 +195,7 @@ export default function ServicesPage() {
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
             <Link
-              href={`/buy?currency=${currency}`}
+              href={`/pricing?currency=${currency}#checkout`}
               className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
             >
               Buy License Now
