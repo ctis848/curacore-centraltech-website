@@ -321,7 +321,7 @@ export default function ProductsPage() {
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
           <Link
-            href={`/buy?currency=${currency}`}
+            href={`/pricing?currency=${currency}#checkout`}
             className="bg-[#0A1628] text-white px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
           >
             Buy EMR License
@@ -701,7 +701,7 @@ export default function ProductsPage() {
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
             <Link
-              href={`/buy?currency=${currency}`}
+              href={`/pricing?currency=${currency}#checkout`}
               className="inline-block bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
             >
               Buy EMR License

@@ -104,7 +104,7 @@ export default function ResourcesPage() {
               Browse Documentation
             </Link>
             <Link
-              href={`/buy?currency=${currency}`}
+              href={`/pricing?currency=${currency}#checkout`}
               className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition"
             >
               Buy License
