@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import PortalRoleToggle from "@/components/PortalRoleToggle";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export default function ClientLogin() {
@@ -66,6 +67,9 @@ export default function ClientLogin() {
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto m-0">
             Sign in to access your licenses, workstation activations, billing, and invoices.
           </p>
+          <div className="pt-2 flex justify-center">
+            <PortalRoleToggle />
+          </div>
         </div>
       </div>
 

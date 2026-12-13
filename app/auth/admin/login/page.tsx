@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PortalRoleToggle from "@/components/PortalRoleToggle";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -53,6 +54,9 @@ export default function AdminLoginPage() {
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto m-0">
             Sign in with your administrator credentials to manage organizations, licenses, billing, and support.
           </p>
+          <div className="pt-2 flex justify-center">
+            <PortalRoleToggle />
+          </div>
         </div>
       </div>
 
