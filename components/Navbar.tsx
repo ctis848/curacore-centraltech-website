@@ -11,13 +11,25 @@ export default function Navbar() {
 
   return (
     <nav className="w-full border-b border-slate-200 bg-white text-[#0A1628] shadow-2xs fixed top-0 left-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
         {/* Logo */}
         <Link
           href="/"
-          className="text-xl font-extrabold tracking-tight text-[#0A1628]"
+          className="flex items-center gap-2.5 text-[#0A1628] shrink-0"
         >
-          Central<span className="text-[#2563EB]">Core</span>
+          <img
+            src="/CTIS-LOGO-NanoGloss.jpg"
+            alt="CTIS Technologies Logo"
+            className="h-9 sm:h-10 w-auto object-contain rounded-md"
+          />
+          <span className="flex flex-col leading-tight">
+            <span className="text-xl font-extrabold tracking-tight">
+              Central<span className="text-[#2563EB]">Core</span>
+            </span>
+            <span className="text-[10px] font-semibold tracking-wide text-slate-500">
+              Central Tech Information System
+            </span>
+          </span>
         </Link>
 
         {/* Desktop Menu */}
@@ -77,7 +89,9 @@ export default function Navbar() {
       {/* Mobile Dropdown */}
       <div
         className={`md:hidden bg-white border-t border-slate-200 px-6 py-4 flex flex-col gap-3.5 text-sm font-semibold text-slate-700 transition-all duration-300 ${
-          open ? "max-h-[520px] opacity-100" : "max-h-0 opacity-0 overflow-hidden py-0 border-t-0"
+          open
+            ? "max-h-[520px] opacity-100"
+            : "max-h-0 opacity-0 overflow-hidden py-0 border-t-0"
         }`}
       >
         <Link href="/" onClick={toggleMenu} className="hover:text-[#0A1628]">

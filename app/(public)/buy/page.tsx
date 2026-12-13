@@ -6,9 +6,11 @@ import { useEffect, useState } from "react";
 
 type CurrencyCode = "NGN" | "USD";
 type PlanCode = "starter" | "pro" | "enterprise";
+type BillingCycle = "monthly" | "yearly";
 
 const NGN_PER_USD = 1600;
 const VAT_RATE = 0.075;
+const YEARLY_DISCOUNT_RATE = 0.15; // 15% discount on 12-month billing
 const BANK_NAME = "First Bank Nigeria";
 const BANK_ACCOUNT_NUMBER = "2024739946";
 const BANK_ACCOUNT_NAME = "Central Tech Information System Ltd";
@@ -36,6 +38,7 @@ function detectLocalCurrency(): CurrencyCode {
 
 export default function BuyLicensePage() {
   const [currency, setCurrency] = useState<CurrencyCode>("NGN");
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [plan, setPlan] = useState<PlanCode>("starter");
   const [quantity, setQuantity] = useState(1);
 
@@ -90,46 +93,48 @@ export default function BuyLicensePage() {
     });
   };
 
-  const unitPrice = toActiveCurrency(planPricesUSD[plan]);
-  const baseAmount =
-    currency === "NGN"
-      ? Math.round(unitPrice * quantity)
-      : Number((unitPrice * quantity).toFixed(2));
+  const roundMoney = (val: number): number =>
+    currency === "NGN" ? Math.round(val) : Number(val.toFixed(2));
 
-  let discountAmount = 0;
+  const monthsCount = billingCycle === "yearly" ? 12 : 1;
+  const unitPrice = toActiveCurrency(planPricesUSD[plan]);
+  const effectiveMonthlyUnitPrice =
+    billingCycle === "yearly"
+      ? roundMoney(unitPrice * (1 - YEARLY_DISCOUNT_RATE))
+      : unitPrice;
+
+  const grossAmount = roundMoney(unitPrice * quantity * monthsCount);
+  const yearlyDiscountAmount =
+    billingCycle === "yearly"
+      ? roundMoney(grossAmount * YEARLY_DISCOUNT_RATE)
+      : 0;
+
+  const afterYearlyAmount = roundMoney(grossAmount - yearlyDiscountAmount);
+
+  let couponDiscountAmount = 0;
   if (appliedCoupon) {
     if (appliedCoupon.type === "percentage") {
-      const rawDiscount = (baseAmount * Number(appliedCoupon.value || 0)) / 100;
-      discountAmount =
-        currency === "NGN"
-          ? Math.round(rawDiscount)
-          : Number(rawDiscount.toFixed(2));
+      const rawDiscount =
+        (afterYearlyAmount * Number(appliedCoupon.value || 0)) / 100;
+      couponDiscountAmount = roundMoney(rawDiscount);
     } else if (appliedCoupon.type === "fixed") {
       const perSystem = toActiveCurrency(Number(appliedCoupon.value || 0));
-      const rawDiscount = perSystem * quantity;
-      discountAmount =
-        currency === "NGN"
-          ? Math.round(rawDiscount)
-          : Number(rawDiscount.toFixed(2));
+      const rawDiscount = perSystem * quantity * monthsCount;
+      couponDiscountAmount = roundMoney(rawDiscount);
     }
   }
 
-  const subtotal = Math.max(
-    0,
-    currency === "NGN"
-      ? Math.round(baseAmount - discountAmount)
-      : Number((baseAmount - discountAmount).toFixed(2))
+  const totalDiscountAmount = roundMoney(
+    yearlyDiscountAmount + couponDiscountAmount
   );
 
-  const vatAmount =
-    currency === "NGN"
-      ? Math.round(subtotal * VAT_RATE)
-      : Number((subtotal * VAT_RATE).toFixed(2));
+  const subtotal = Math.max(
+    0,
+    roundMoney(afterYearlyAmount - couponDiscountAmount)
+  );
 
-  const totalAmount =
-    currency === "NGN"
-      ? Math.round(subtotal + vatAmount)
-      : Number((subtotal + vatAmount).toFixed(2));
+  const vatAmount = roundMoney(subtotal * VAT_RATE);
+  const totalAmount = roundMoney(subtotal + vatAmount);
 
   const maxQty = planMaxQuantity[plan];
 
@@ -154,8 +159,9 @@ export default function BuyLicensePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           couponCode: code,
-          amount: Number(planPricesUSD[plan] * quantity) || 0,
+          amount: Number(planPricesUSD[plan] * quantity * monthsCount) || 0,
           currency,
+          billingCycle,
         }),
       });
 
@@ -201,6 +207,8 @@ export default function BuyLicensePage() {
           companyName: cleanCompany,
           plan,
           quantity,
+          billingCycle,
+          months: monthsCount,
           type: "NEW_LICENSE_PURCHASE",
           couponCode: appliedCoupon?.code || null,
           metadata: {
@@ -208,9 +216,13 @@ export default function BuyLicensePage() {
             email: cleanEmail,
             plan,
             quantity,
+            billingCycle,
+            months: monthsCount,
             currency,
-            baseAmount,
-            discountAmount,
+            grossAmount,
+            yearlyDiscountAmount,
+            couponDiscountAmount,
+            discountAmount: totalDiscountAmount,
             vatAmount,
             totalAmount,
             couponCode: appliedCoupon?.code || null,
@@ -236,7 +248,7 @@ export default function BuyLicensePage() {
       if (authUrl) {
         setOrderInfo({
           reference: String(data.reference || `CTIS-${Date.now()}`),
-          message: `Redirecting to Paystack for ${formatMoney(totalAmount)} (${currency})...`,
+          message: `Redirecting to Paystack for ${formatMoney(totalAmount)} (${currency}, ${billingCycle})...`,
           updatedAt: nowTime,
         });
         window.location.href = String(authUrl);
@@ -280,8 +292,7 @@ export default function BuyLicensePage() {
               <span className="text-[#2563EB]">EMR License.</span>
             </h1>
             <p className="mt-2 text-base md:text-lg text-slate-600">
-              Monthly subscription &bull; Billed per computer/system &bull; Auto
-              local currency ({currency})
+              {billingCycle === "yearly" ? "Yearly subscription (15% off)" : "Monthly subscription"} &bull; Billed per computer/system &bull; Auto local currency ({currency})
             </p>
           </div>
 
@@ -312,6 +323,55 @@ export default function BuyLicensePage() {
         </div>
 
         <div className="p-6 sm:p-8 md:p-12 space-y-10">
+          {/* Billing Cycle Toggle */}
+          <div className="space-y-3">
+            <label className="block text-lg font-bold text-[#0A1628]">
+              Billing Cycle
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button
+                type="button"
+                onClick={() => setBillingCycle("monthly")}
+                className={`p-4 rounded-2xl border-2 text-left transition ${
+                  billingCycle === "monthly"
+                    ? "border-[#2563EB] bg-blue-50/40 shadow-2xs"
+                    : "border-slate-200 bg-white hover:border-blue-300"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#0A1628]">Pay Monthly</span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    Billed monthly
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1.5 m-0">
+                  Flexible month-to-month billing per system.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBillingCycle("yearly")}
+                className={`p-4 rounded-2xl border-2 text-left transition ${
+                  billingCycle === "yearly"
+                    ? "border-[#2563EB] bg-blue-50/40 shadow-2xs"
+                    : "border-slate-200 bg-white hover:border-blue-300"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#0A1628]">Pay Yearly</span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Save 15%
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1.5 m-0">
+                  12 months billed once with a 15% annual discount.
+                </p>
+              </button>
+            </div>
+          </div>
+
           {/* Plan Selection */}
           <div className="space-y-4">
             <label className="block text-lg font-bold text-[#0A1628]">
@@ -333,8 +393,18 @@ export default function BuyLicensePage() {
                   <h2 className="text-lg font-bold text-[#0A1628]">Starter</h2>
                 </div>
                 <p className="text-[#2563EB] font-extrabold mt-2">
-                  {formatMoney(toActiveCurrency(planPricesUSD.starter))} / computer / month
+                  {formatMoney(effectiveMonthlyUnitPrice)} / computer / month
                 </p>
+                {billingCycle === "yearly" && (
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    <span className="line-through mr-1.5">
+                      {formatMoney(unitPrice)}/mo
+                    </span>
+                    <span className="text-emerald-700 font-semibold">
+                      15% yearly discount
+                    </span>
+                  </p>
+                )}
                 <span className="inline-block mt-2 bg-slate-100 text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full">
                   Max 3 computers
                 </span>
@@ -360,8 +430,23 @@ export default function BuyLicensePage() {
                   <h2 className="text-lg font-bold text-[#0A1628]">Pro</h2>
                 </div>
                 <p className="text-[#2563EB] font-extrabold mt-2">
-                  {formatMoney(toActiveCurrency(planPricesUSD.pro))} / system / month
+                  {formatMoney(
+                    billingCycle === "yearly"
+                      ? roundMoney(toActiveCurrency(planPricesUSD.pro) * (1 - YEARLY_DISCOUNT_RATE))
+                      : toActiveCurrency(planPricesUSD.pro)
+                  )}{" "}
+                  / system / month
                 </p>
+                {billingCycle === "yearly" && (
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    <span className="line-through mr-1.5">
+                      {formatMoney(toActiveCurrency(planPricesUSD.pro))}/mo
+                    </span>
+                    <span className="text-emerald-700 font-semibold">
+                      15% yearly discount
+                    </span>
+                  </p>
+                )}
                 <span className="inline-block mt-2 bg-slate-100 text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full">
                   Max 8 systems
                 </span>
@@ -384,8 +469,23 @@ export default function BuyLicensePage() {
                   <h2 className="text-lg font-bold text-[#0A1628]">Enterprise</h2>
                 </div>
                 <p className="text-[#2563EB] font-extrabold mt-2">
-                  {formatMoney(toActiveCurrency(planPricesUSD.enterprise))} / system / month
+                  {formatMoney(
+                    billingCycle === "yearly"
+                      ? roundMoney(toActiveCurrency(planPricesUSD.enterprise) * (1 - YEARLY_DISCOUNT_RATE))
+                      : toActiveCurrency(planPricesUSD.enterprise)
+                  )}{" "}
+                  / system / month
                 </p>
+                {billingCycle === "yearly" && (
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    <span className="line-through mr-1.5">
+                      {formatMoney(toActiveCurrency(planPricesUSD.enterprise))}/mo
+                    </span>
+                    <span className="text-emerald-700 font-semibold">
+                      15% yearly discount
+                    </span>
+                  </p>
+                )}
                 <span className="inline-block mt-2 bg-slate-100 text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full">
                   Unlimited systems
                 </span>
@@ -483,17 +583,26 @@ export default function BuyLicensePage() {
           <div className="bg-slate-50 p-6 sm:p-8 rounded-2xl border border-slate-200 space-y-2">
             <div className="flex justify-between text-base sm:text-lg text-slate-700">
               <span>
-                Monthly Fee ({quantity} &times; {formatMoney(unitPrice)})
+                {billingCycle === "yearly"
+                  ? `12-Month Standard Fee (${quantity} × ${formatMoney(unitPrice)} × 12)`
+                  : `Monthly Fee (${quantity} × ${formatMoney(unitPrice)})`}
               </span>
               <span className="font-semibold text-[#0A1628]">
-                {formatMoney(baseAmount)}
+                {formatMoney(grossAmount)}
               </span>
             </div>
 
-            {discountAmount > 0 && (
+            {yearlyDiscountAmount > 0 && (
+              <div className="flex justify-between text-base sm:text-lg text-emerald-700 font-medium">
+                <span>Yearly Discount (15% off)</span>
+                <span>-{formatMoney(yearlyDiscountAmount)}</span>
+              </div>
+            )}
+
+            {couponDiscountAmount > 0 && (
               <div className="flex justify-between text-base sm:text-lg text-emerald-700">
-                <span>Discount</span>
-                <span>-{formatMoney(discountAmount)}</span>
+                <span>Coupon Discount</span>
+                <span>-{formatMoney(couponDiscountAmount)}</span>
               </div>
             )}
 
@@ -507,7 +616,11 @@ export default function BuyLicensePage() {
             <hr className="border-slate-200 my-3" />
 
             <div className="flex justify-between text-xl sm:text-2xl font-extrabold text-[#0A1628]">
-              <span>Total (This Month)</span>
+              <span>
+                {billingCycle === "yearly"
+                  ? "Total (12 Months)"
+                  : "Total (This Month)"}
+              </span>
               <span className="text-[#2563EB]">{formatMoney(totalAmount)}</span>
             </div>
           </div>

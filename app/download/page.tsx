@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export default function DownloadPage() {
@@ -26,7 +27,9 @@ export default function DownloadPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-[#0A1628]">
-      <section className="flex-1 py-16 sm:py-20 px-4 sm:px-6">
+      <Navbar />
+
+      <section className="flex-1 pt-24 pb-16 sm:pt-28 sm:pb-20 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Top Bar */}
           <div className="flex items-center justify-between">
