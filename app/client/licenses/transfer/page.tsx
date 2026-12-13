@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
 import { v4 as uuid } from "uuid";
 
 export default function TransferLicensePage() {
   const params = useParams();
 
-  // ⭐ FIX: Safe access without altering behavior
+  // Safe access without altering behavior
   const id = (params?.id as string) ?? "";
 
   const supabase = supabaseBrowser();
@@ -71,45 +70,74 @@ export default function TransferLicensePage() {
   };
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Transfer License</h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+      <div className="max-w-xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore License Management
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            Transfer <span className="text-[#2563EB]">License</span>
+          </h1>
+          <p className="text-sm text-slate-600 m-0">
+            Submit a license ownership transfer request with an optional reason for review.
+          </p>
+        </div>
 
-      {error && (
-        <p className="text-sm text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-          {error}
-        </p>
-      )}
+        {/* FORM CARD */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-5">
+          {error && (
+            <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 p-3.5 rounded-xl m-0">
+              {error}
+            </p>
+          )}
 
-      {success && (
-        <p className="text-sm text-green-700 bg-green-50 border border-green-200 p-2 rounded">
-          Transfer request submitted successfully.
-        </p>
-      )}
+          {success && (
+            <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl m-0">
+              Transfer request submitted successfully.
+            </p>
+          )}
 
-      <input
-        className="w-full rounded border p-2"
-        placeholder="Recipient Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        disabled={saving}
-      />
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Recipient Email
+            </label>
+            <input
+              type="email"
+              className="w-full rounded-xl border border-slate-300 bg-white text-[#0A1628] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              placeholder="Recipient Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={saving}
+            />
+          </div>
 
-      <textarea
-        className="w-full rounded border p-2"
-        rows={3}
-        placeholder="Reason (optional)"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        disabled={saving}
-      />
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Reason (optional)
+            </label>
+            <textarea
+              className="w-full rounded-xl border border-slate-300 bg-white text-[#0A1628] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              rows={3}
+              placeholder="Reason (optional)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              disabled={saving}
+            />
+          </div>
 
-      <button
-        onClick={submitTransfer}
-        disabled={saving}
-        className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-      >
-        {saving ? "Submitting…" : "Submit Transfer Request"}
-      </button>
+          <button
+            type="button"
+            onClick={submitTransfer}
+            disabled={saving}
+            className="w-full rounded-full bg-[#2563EB] hover:bg-blue-700 px-6 py-3.5 text-sm font-bold text-white shadow-2xs transition disabled:opacity-50"
+          >
+            {saving ? "Submitting…" : "Submit Transfer Request"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

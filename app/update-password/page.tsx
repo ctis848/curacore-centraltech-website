@@ -50,32 +50,50 @@ export default function UpdatePasswordPage() {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-xl">
-        Checking session...
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-[#0A1628] p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl px-8 py-6 text-sm font-semibold text-slate-600 shadow-2xs">
+          Checking session...
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
-      <div className="w-full max-w-md bg-white shadow rounded-lg p-8">
-        <h1 className="text-2xl font-bold text-center mb-6">
-          Update Password
-        </h1>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 text-[#0A1628] p-6">
+      <div className="w-full max-w-md bg-white border border-slate-200 shadow-2xs rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Security
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            Update <span className="text-[#2563EB]">Password</span>
+          </h1>
+          {sessionUser?.email && (
+            <p className="text-xs text-slate-500 break-all m-0">
+              Signed in as {sessionUser.email}
+            </p>
+          )}
+        </div>
 
         <form onSubmit={handleUpdate} className="space-y-4">
-          <input
-            name="password"
-            type="password"
-            placeholder="New Password"
-            required
-            className="w-full border p-2 rounded"
-          />
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              New Password
+            </label>
+            <input
+              name="password"
+              type="password"
+              placeholder="New Password"
+              required
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+          </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-teal-600 text-white py-2 rounded"
+            className="w-full bg-[#2563EB] hover:bg-blue-700 disabled:opacity-60 text-white py-3.5 px-6 rounded-full text-sm font-bold shadow-2xs transition"
           >
             {loading ? "Updating..." : "Update Password"}
           </button>

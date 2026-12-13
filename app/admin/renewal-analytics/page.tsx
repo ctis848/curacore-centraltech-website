@@ -151,79 +151,111 @@ export default function RenewalAnalyticsPage() {
   // RENDER
   // -----------------------------------------------------
   return (
-    <div className="p-6 space-y-8 max-w-6xl mx-auto">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Insights
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Renewal <span className="text-[#2563EB]">Analytics</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Track monthly license renewals, upcoming expirations, and overdue licenses by year.
+            </p>
+          </div>
 
-      {/* TITLE */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Renewal Analytics
-      </h1>
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200 text-xs font-bold">
+              {loading ? "Loading…" : `${filteredLicenses.length} Licenses`}
+            </span>
 
-      {/* YEAR FILTER */}
-      <div className="flex justify-end">
-        <select
-          value={year}
-          onChange={(e) => setYear(e.target.value)}
-          className="px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-        >
-          {years.map((y) => (
-            <option key={y}>{y}</option>
-          ))}
-        </select>
-      </div>
+            <select
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              className="px-4 py-2.5 text-sm font-semibold border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-      {/* SUMMARY CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <SummaryCard
-          title="Total Renewals"
-          value={summary.total}
-          color="slate"
-        />
-        <SummaryCard
-          title="Due Soon (≤ 30 days)"
-          value={summary.dueSoon}
-          color="yellow"
-        />
-        <SummaryCard
-          title="Expired"
-          value={summary.expired}
-          color="red"
-        />
-      </div>
+        {/* SUMMARY CARDS */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <SummaryCard
+            title="Total Renewals"
+            value={summary.total}
+            color="navy"
+          />
+          <SummaryCard
+            title="Due Soon (≤ 30 days)"
+            value={summary.dueSoon}
+            color="blue"
+          />
+          <SummaryCard
+            title="Expired"
+            value={summary.expired}
+            color="red"
+          />
+        </div>
 
-      {/* MONTHLY TABLE */}
-      <div className="overflow-x-auto bg-white shadow-xl rounded-2xl border border-slate-200 mt-8">
-        <table className="w-full text-sm">
-          <thead className="bg-gradient-to-r from-slate-100 to-slate-200 sticky top-0 z-10">
-            <tr className="border-b text-slate-700">
-              <th className="p-4 text-left font-semibold">Month</th>
-              <th className="p-4 text-left font-semibold">Total Renewals</th>
-              <th className="p-4 text-left font-semibold">Due Soon</th>
-              <th className="p-4 text-left font-semibold">Expired</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {Object.entries(monthlyData).map(([month, stats]) => (
-              <tr
-                key={month}
-                className="border-b hover:bg-slate-50 transition even:bg-slate-50/30"
-              >
-                <td className="p-4 font-medium">{month}</td>
-                <td className="p-4">{stats.total}</td>
-                <td className="p-4 text-yellow-700">{stats.dueSoon}</td>
-                <td className="p-4 text-red-700">{stats.expired}</td>
+        {/* MONTHLY TABLE */}
+        <div className="overflow-x-auto bg-white shadow-2xs rounded-2xl border border-slate-200">
+          <table className="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider sticky top-0 z-10">
+                <th className="px-4 py-3.5 font-bold">Month</th>
+                <th className="px-4 py-3.5 font-bold">Total Renewals</th>
+                <th className="px-4 py-3.5 font-bold">Due Soon</th>
+                <th className="px-4 py-3.5 font-bold">Expired</th>
               </tr>
-            ))}
+            </thead>
 
-            {Object.keys(monthlyData).length === 0 && (
-              <tr>
-                <td colSpan={4} className="p-6 text-center text-slate-500">
-                  No renewal analytics available.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+            <tbody className="divide-y divide-slate-200">
+              {Object.entries(monthlyData).map(([month, stats]) => (
+                <tr
+                  key={month}
+                  className="hover:bg-slate-50/80 transition"
+                >
+                  <td className="px-4 py-3.5 font-bold text-[#0A1628]">
+                    {month}
+                  </td>
+                  <td className="px-4 py-3.5 font-semibold text-slate-700">
+                    {stats.total}
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                      {stats.dueSoon}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+                      {stats.expired}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+
+              {Object.keys(monthlyData).length === 0 && (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="px-4 py-8 text-center text-slate-500"
+                  >
+                    No renewal analytics available.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
@@ -239,18 +271,22 @@ function SummaryCard({
 }: {
   title: string;
   value: number;
-  color: "slate" | "yellow" | "red";
+  color: "navy" | "blue" | "red";
 }) {
   const colors = {
-    slate: "text-slate-800",
-    yellow: "text-yellow-600",
+    navy: "text-[#0A1628]",
+    blue: "text-[#2563EB]",
     red: "text-red-600",
   };
 
   return (
-    <div className="p-6 bg-white shadow-xl rounded-2xl border border-slate-200">
-      <p className="text-sm text-slate-500">{title}</p>
-      <p className={`text-3xl font-extrabold ${colors[color]}`}>{value}</p>
+    <div className="p-6 bg-white shadow-2xs rounded-2xl border border-slate-200 hover:border-slate-300 transition">
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+        {title}
+      </p>
+      <p className={`text-3xl font-extrabold mt-2 m-0 ${colors[color]}`}>
+        {value}
+      </p>
     </div>
   );
 }

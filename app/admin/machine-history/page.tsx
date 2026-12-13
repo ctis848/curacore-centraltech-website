@@ -118,14 +118,15 @@ export default function AdminMachineHistoryPage() {
         (r.companies?.name ?? "").toLowerCase().includes(s);
 
       const matchesCompany =
-        companyFilter === "ALL" ||
-        r.companies?.name === companyFilter;
+        companyFilter === "ALL" || r.companies?.name === companyFilter;
 
-      const matchesDevice =
-        (r.device_name ?? "").toLowerCase().includes(deviceFilter.toLowerCase());
+      const matchesDevice = (r.device_name ?? "")
+        .toLowerCase()
+        .includes(deviceFilter.toLowerCase());
 
-      const matchesIp =
-        (r.ip_address ?? "").toLowerCase().includes(ipFilter.toLowerCase());
+      const matchesIp = (r.ip_address ?? "")
+        .toLowerCase()
+        .includes(ipFilter.toLowerCase());
 
       const matchesStatus =
         statusFilter === "ALL" ||
@@ -204,8 +205,9 @@ export default function AdminMachineHistoryPage() {
       r.active ? "Active" : "Inactive",
     ]);
 
-    const csv =
-      [headers.join(","), ...rowsCSV.map((r) => r.join(","))].join("\n");
+    const csv = [headers.join(","), ...rowsCSV.map((r) => r.join(","))].join(
+      "\n"
+    );
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -267,326 +269,422 @@ export default function AdminMachineHistoryPage() {
     doc.save("admin_machine_history.pdf");
   }
 
-  if (loading)
+  if (loading) {
     return (
-      <p className="p-6 text-lg text-slate-600 animate-pulse">
-        Loading machine history…
-      </p>
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-7xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-600 shadow-2xs">
+          Loading machine history…
+        </div>
+      </div>
     );
+  }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
-
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Admin Machine Activation History
-      </h1>
-
-      {/* FILTER BAR */}
-      <div className="p-6 bg-white rounded-xl shadow-md border border-slate-200 space-y-4">
-
-        <input
-          type="text"
-          placeholder="🔍 Search by device ID, device name, or company..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 px-4 py-3 border rounded-lg shadow-sm w-full focus:ring-2 focus:ring-purple-400"
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-
-          <select
-            className="px-3 py-2 border rounded-lg shadow-sm"
-            value={companyFilter}
-            onChange={(e) => setCompanyFilter(e.target.value)}
-          >
-            <option value="ALL">All Companies</option>
-            {Array.from(new Set(rows.map((r) => r.companies?.name)))
-              .filter(Boolean)
-              .map((c) => (
-                <option key={c} value={c ?? ""}>
-                  {c}
-                </option>
-              ))}
-          </select>
-
-          <input
-            type="text"
-            placeholder="Device name"
-            value={deviceFilter}
-            onChange={(e) => setDeviceFilter(e.target.value)}
-            className="px-3 py-2 border rounded-lg shadow-sm"
-          />
-
-          <input
-            type="text"
-            placeholder="IP address"
-            value={ipFilter}
-            onChange={(e) => setIpFilter(e.target.value)}
-            className="px-3 py-2 border rounded-lg shadow-sm"
-          />
-
-          <select
-            className="px-3 py-2 border rounded-lg shadow-sm"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="ALL">All Status</option>
-            <option value="ACTIVE">Active Only</option>
-            <option value="INACTIVE">Inactive Only</option>
-          </select>
-        </div>
-
-        {/* DATE FILTERS */}
-        <div className="flex flex-wrap gap-3 items-center">
-
-          <div className="flex flex-col">
-            <label className="text-xs text-slate-600">From</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="px-3 py-2 border rounded-lg shadow-sm"
-            />
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Workstation Audit
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              Admin Machine Activation{" "}
+              <span className="text-[#2563EB]">History</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Search, filter, and export workstation activation logs across all companies.
+            </p>
           </div>
 
-          <div className="flex flex-col">
-            <label className="text-xs text-slate-600">To</label>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Matching Records:</span>
+            <span>{processed.length}</span>
+          </div>
+        </div>
+
+        {/* FILTER BAR */}
+        <div className="p-5 sm:p-6 bg-white rounded-2xl shadow-2xs border border-slate-200 space-y-4">
+          <input
+            type="text"
+            placeholder="Search by device ID, device name, or company..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <select
+              className="px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={companyFilter}
+              onChange={(e) => {
+                setCompanyFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All Companies</option>
+              {Array.from(new Set(rows.map((r) => r.companies?.name)))
+                .filter(Boolean)
+                .map((c) => (
+                  <option key={c} value={c ?? ""}>
+                    {c}
+                  </option>
+                ))}
+            </select>
+
             <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="px-3 py-2 border rounded-lg shadow-sm"
+              type="text"
+              placeholder="Device name"
+              value={deviceFilter}
+              onChange={(e) => {
+                setDeviceFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
+
+            <input
+              type="text"
+              placeholder="IP address"
+              value={ipFilter}
+              onChange={(e) => {
+                setIpFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+
+            <select
+              className="px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active Only</option>
+              <option value="INACTIVE">Inactive Only</option>
+            </select>
           </div>
 
+          {/* DATE FILTERS */}
+          <div className="flex flex-wrap gap-3 items-end pt-1">
+            <div className="flex flex-col">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                From
+              </label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3.5 py-2 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <div className="flex flex-col">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                To
+              </label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3.5 py-2 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                const from = new Date();
+                from.setDate(now.getDate() - 7);
+                setDateFrom(from.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+                setPage(1);
+              }}
+              className="px-3.5 py-2 text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full hover:bg-blue-100 transition"
+            >
+              Last 7 Days
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                const from = new Date();
+                from.setDate(now.getDate() - 30);
+                setDateFrom(from.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+                setPage(1);
+              }}
+              className="px-3.5 py-2 text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full hover:bg-blue-100 transition"
+            >
+              Last 30 Days
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                const from = new Date(now.getFullYear(), 0, 1);
+                const to = new Date(now.getFullYear(), 11, 31);
+                setDateFrom(from.toISOString().slice(0, 10));
+                setDateTo(to.toISOString().slice(0, 10));
+                setPage(1);
+              }}
+              className="px-3.5 py-2 text-xs font-bold bg-slate-100 text-[#0A1628] border border-slate-200 rounded-full hover:bg-slate-200 transition"
+            >
+              This Year
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+                setPage(1);
+              }}
+              className="px-3.5 py-2 text-xs font-bold bg-white text-slate-600 border border-slate-300 rounded-full hover:bg-slate-100 transition"
+            >
+              Clear Dates
+            </button>
+          </div>
+        </div>
+
+        {/* EXPORT BUTTONS */}
+        <div className="flex flex-wrap gap-3">
           <button
-            onClick={() => {
-              const now = new Date();
-              const from = new Date();
-              from.setDate(now.getDate() - 7);
-              setDateFrom(from.toISOString().slice(0, 10));
-              setDateTo(now.toISOString().slice(0, 10));
-            }}
-            className="px-3 py-2 text-xs bg-purple-200 rounded-lg hover:bg-purple-300"
+            type="button"
+            onClick={exportCSV}
+            className="px-5 py-2.5 rounded-full bg-[#0A1628] text-white text-xs font-bold shadow-2xs hover:bg-slate-800 transition"
           >
-            Last 7 Days
+            Export CSV
           </button>
 
           <button
-            onClick={() => {
-              const now = new Date();
-              const from = new Date();
-              from.setDate(now.getDate() - 30);
-              setDateFrom(from.toISOString().slice(0, 10));
-              setDateTo(now.toISOString().slice(0, 10));
-            }}
-            className="px-3 py-2 text-xs bg-purple-200 rounded-lg hover:bg-purple-300"
+            type="button"
+            onClick={exportExcel}
+            className="px-5 py-2.5 rounded-full bg-[#2563EB] text-white text-xs font-bold shadow-2xs hover:bg-blue-700 transition"
           >
-            Last 30 Days
+            Export Excel
           </button>
 
           <button
-            onClick={() => {
-              const now = new Date();
-              const from = new Date(now.getFullYear(), 0, 1);
-              const to = new Date(now.getFullYear(), 11, 31);
-              setDateFrom(from.toISOString().slice(0, 10));
-              setDateTo(to.toISOString().slice(0, 10));
-            }}
-            className="px-3 py-2 text-xs bg-blue-200 rounded-lg hover:bg-blue-300"
+            type="button"
+            onClick={exportPDF}
+            className="px-5 py-2.5 rounded-full border border-slate-300 bg-white text-[#0A1628] text-xs font-bold shadow-2xs hover:bg-slate-100 transition"
           >
-            This Year
-          </button>
-
-          <button
-            onClick={() => {
-              setDateFrom("");
-              setDateTo("");
-            }}
-            className="px-3 py-2 text-xs bg-slate-200 rounded-lg hover:bg-slate-300"
-          >
-            Clear Dates
+            Export PDF
           </button>
         </div>
-      </div>
 
-      {/* EXPORT BUTTONS */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={exportCSV}
-          className="px-5 py-3 rounded-lg bg-gradient-to-r from-slate-700 to-slate-900 text-white font-semibold shadow hover:brightness-110"
-        >
-          Export CSV
-        </button>
+        {/* TABLE */}
+        <div className="overflow-x-auto bg-white rounded-2xl shadow-2xs border border-slate-200">
+          <table className="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("device_id")}
+                >
+                  Device ID{getSortIcon("device_id")}
+                </th>
 
-        <button
-          onClick={exportExcel}
-          className="px-5 py-3 rounded-lg bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold shadow hover:brightness-110"
-        >
-          Export Excel
-        </button>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("company")}
+                >
+                  Company{getSortIcon("company")}
+                </th>
 
-        <button
-          onClick={exportPDF}
-          className="px-5 py-3 rounded-lg bg-gradient-to-r from-red-500 to-red-700 text-white font-semibold shadow hover:brightness-110"
-        >
-          Export PDF
-        </button>
-      </div>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("created_at")}
+                >
+                  Activated On{getSortIcon("created_at")}
+                </th>
 
-      {/* TABLE */}
-      <div className="overflow-x-auto bg-white rounded-xl shadow-lg border border-slate-200">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gradient-to-r from-purple-200 to-blue-200 text-slate-700">
-            <tr>
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("device_id")}
-              >
-                Device ID{getSortIcon("device_id")}
-              </th>
+                <th className="px-4 py-3.5 font-bold">Activation Age</th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("company")}
-              >
-                Company{getSortIcon("company")}
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("device_name")}
+                >
+                  Device Name{getSortIcon("device_name")}
+                </th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("created_at")}
-              >
-                Activated On{getSortIcon("created_at")}
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("ip_address")}
+                >
+                  IP Address{getSortIcon("ip_address")}
+                </th>
 
-              <th className="px-4 py-3 text-left font-semibold">
-                Activation Age
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("active")}
+                >
+                  Status{getSortIcon("active")}
+                </th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("device_name")}
-              >
-                Device Name{getSortIcon("device_name")}
-              </th>
-
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("ip_address")}
-              >
-                IP Address{getSortIcon("ip_address")}
-              </th>
-
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("active")}
-              >
-                Status{getSortIcon("active")}
-              </th>
-
-              <th className="px-4 py-3 text-left font-semibold">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {paginated.map((row) => (
-              <tr key={row.id} className="border-b hover:bg-slate-50 transition">
-                <td className="px-4 py-3 font-mono break-all">{row.device_id}</td>
-                <td className="px-4 py-3">{row.companies?.name}</td>
-                <td className="px-4 py-3">
-                  {new Date(row.created_at).toLocaleString()}
-                </td>
-                <td className="px-4 py-3 text-blue-700 font-semibold">
-                  {getActivationAge(row.created_at)}
-                </td>
-                <td className="px-4 py-3">{row.device_name || "Unknown"}</td>
-                <td className="px-4 py-3">{row.ip_address || "Unknown"}</td>
-                <td className="px-4 py-3">
-                  {row.active ? (
-                    <span className="text-green-600 font-bold">Active</span>
-                  ) : (
-                    <span className="text-red-600 font-bold">Inactive</span>
-                  )}
-                </td>
-
-                <td className="px-4 py-3">
-                  <button
-                    onClick={() => setSelected(row)}
-                    className="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
-                  >
-                    View Details
-                  </button>
-                </td>
+                <th className="px-4 py-3.5 font-bold">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
 
-      {/* PAGINATION */}
-      <div className="flex justify-between items-center mt-6">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300 transition"
-        >
-          Previous
-        </button>
+            <tbody className="divide-y divide-slate-200">
+              {paginated.map((row) => (
+                <tr key={row.id} className="hover:bg-slate-50/80 transition">
+                  <td className="px-4 py-3.5 font-mono text-xs text-[#0A1628] break-all">
+                    {row.device_id}
+                  </td>
+                  <td className="px-4 py-3.5 font-semibold text-[#0A1628]">
+                    {row.companies?.name}
+                  </td>
+                  <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                    {new Date(row.created_at).toLocaleString()}
+                  </td>
+                  <td className="px-4 py-3.5 text-[#2563EB] font-bold whitespace-nowrap">
+                    {getActivationAge(row.created_at)}
+                  </td>
+                  <td className="px-4 py-3.5 text-slate-700">
+                    {row.device_name || "Unknown"}
+                  </td>
+                  <td className="px-4 py-3.5 font-mono text-xs text-slate-700">
+                    {row.ip_address || "Unknown"}
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    {row.active ? (
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Active
+                      </span>
+                    ) : (
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+                        Inactive
+                      </span>
+                    )}
+                  </td>
 
-        <span className="text-sm font-semibold">
-          Page {currentPage} of {totalPages}
-        </span>
-
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300 transition"
-        >
-          Next
-        </button>
-      </div>
-
-      {/* MODAL */}
-      {selected && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 animate-fadeIn">
-
-            <h2 className="text-2xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent mb-4">
-              Machine Details
-            </h2>
-
-            <div className="space-y-2 text-slate-700">
-              <p><strong>Machine ID:</strong> {selected.id}</p>
-              <p><strong>Device ID:</strong> {selected.device_id}</p>
-              <p><strong>Company:</strong> {selected.companies?.name ?? "Unknown"}</p>
-              <p><strong>Activated On:</strong> {new Date(selected.created_at).toLocaleString()}</p>
-              <p><strong>Activation Age:</strong> {getActivationAge(selected.created_at)}</p>
-              <p><strong>Device Name:</strong> {selected.device_name || "Unknown"}</p>
-              <p><strong>IP Address:</strong> {selected.ip_address || "Unknown"}</p>
-              <p>
-                <strong>Status:</strong>{" "}
-                {selected.active ? (
-                  <span className="text-green-600 font-bold">Active</span>
-                ) : (
-                  <span className="text-red-600 font-bold">Inactive</span>
-                )}
-              </p>
-            </div>
-
-            <div className="mt-6 text-right">
-              <button
-                onClick={() => setSelected(null)}
-                className="px-5 py-2 bg-gradient-to-r from-slate-700 to-slate-900 text-white rounded-lg hover:brightness-110 shadow"
-              >
-                Close
-              </button>
-            </div>
-
-          </div>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(row)}
+                      className="px-3.5 py-1.5 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold transition"
+                    >
+                      View Details
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
 
+        {/* PAGINATION */}
+        <div className="flex justify-between items-center pt-2">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Previous
+          </button>
+
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Next
+          </button>
+        </div>
+
+        {/* MODAL */}
+        {selected && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-2xl w-full max-w-lg border border-slate-200 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+                Workstation Record
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#0A1628] m-0">
+                Machine Details
+              </h2>
+
+              <div className="space-y-2.5 text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">Machine ID:</strong>{" "}
+                  <span className="font-mono text-xs">{selected.id}</span>
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">Device ID:</strong>{" "}
+                  <span className="font-mono text-xs">{selected.device_id}</span>
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Company:</strong>{" "}
+                  {selected.companies?.name ?? "Unknown"}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Activated On:</strong>{" "}
+                  {new Date(selected.created_at).toLocaleString()}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Activation Age:</strong>{" "}
+                  {getActivationAge(selected.created_at)}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Device Name:</strong>{" "}
+                  {selected.device_name || "Unknown"}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">IP Address:</strong>{" "}
+                  <span className="font-mono text-xs">
+                    {selected.ip_address || "Unknown"}
+                  </span>
+                </p>
+                <p className="m-0 flex items-center gap-2">
+                  <strong className="text-[#0A1628]">Status:</strong>
+                  {selected.active ? (
+                    <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Active
+                    </span>
+                  ) : (
+                    <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+                      Inactive
+                    </span>
+                  )}
+                </p>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="px-5 py-2.5 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold shadow-2xs transition"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

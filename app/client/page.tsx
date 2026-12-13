@@ -72,91 +72,113 @@ export default function ClientDashboardPage() {
     }
 
     loadDashboard();
-  }, []);
+  }, [supabase]);
 
   return (
-    <div className="p-6 space-y-10 max-w-6xl mx-auto">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Client Overview
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Client <span className="text-[#2563EB]">Dashboard</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Overview of your organization, license allowance, and annual renewal status.
+            </p>
+          </div>
 
-      {/* Title */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Client Dashboard
-      </h1>
-
-      {/* Company Cards */}
-      <div className="grid gap-8 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
-        <DashboardCard title="Company Name" value={company?.name ?? "—"} />
-
-        <DashboardCard
-          title="Annual Fee"
-          value={
-            company?.annual_price
-              ? company.annual_price.toLocaleString("en-NG", {
-                  style: "currency",
-                  currency: "NGN",
-                })
-              : "—"
-          }
-        />
-
-        <DashboardCard
-          title="Renewal Date"
-          value={
-            nextRenewal
-              ? nextRenewal.toLocaleDateString()
-              : "—"
-          }
-        />
-
-        <DashboardCard
-          title="Total Licenses Allowed"
-          value={company?.license_count ?? "—"}
-        />
-
-        {/* ⭐ NEW: Renewal Count */}
-        <DashboardCard
-          title="Total Renewals"
-          value={renewalCount}
-        />
-      </div>
-
-      {/* Renewal Countdown */}
-      {nextRenewal && (
-        <div className="p-10 rounded-2xl shadow-xl bg-gradient-to-br from-slate-900 to-slate-800 text-center border border-slate-700">
-
-          <p className="text-sm text-slate-400 uppercase tracking-widest">
-            Days Remaining Until Renewal
-          </p>
-
-          <p
-            className={`mt-4 text-7xl font-extrabold ${
-              daysRemaining <= 7
-                ? "text-red-500"
-                : daysRemaining <= 30
-                ? "text-yellow-400"
-                : "text-green-400"
-            }`}
-          >
-            {daysRemaining}
-          </p>
-
-          <p className="text-slate-400 mt-3 text-sm">
-            {daysRemaining > 0
-              ? "before your annual maintenance fee is due"
-              : "Payment is due or overdue"}
-          </p>
+          {nextRenewal && (
+            <span
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border self-start sm:self-auto ${
+                renewalStatus === "DUE"
+                  ? "bg-red-50 text-red-700 border-red-200"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}
+            >
+              <span>Renewal Status:</span>
+              <span>{renewalStatus === "DUE" ? "DUE / OVERDUE" : "ACTIVE"}</span>
+            </span>
+          )}
         </div>
-      )}
+
+        {/* Company Cards */}
+        <div className="grid gap-5 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+          <DashboardCard title="Company Name" value={company?.name ?? "—"} />
+
+          <DashboardCard
+            title="Annual Fee"
+            value={
+              company?.annual_price
+                ? company.annual_price.toLocaleString("en-NG", {
+                    style: "currency",
+                    currency: "NGN",
+                  })
+                : "—"
+            }
+          />
+
+          <DashboardCard
+            title="Renewal Date"
+            value={nextRenewal ? nextRenewal.toLocaleDateString() : "—"}
+          />
+
+          <DashboardCard
+            title="Total Licenses Allowed"
+            value={company?.license_count ?? "—"}
+          />
+
+          <DashboardCard title="Total Renewals" value={renewalCount} />
+        </div>
+
+        {/* Renewal Countdown */}
+        {nextRenewal && (
+          <div className="p-8 sm:p-10 rounded-3xl shadow-2xs bg-white text-center border border-slate-200 space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              Annual Maintenance Window
+            </div>
+
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest pt-2 m-0">
+              Days Remaining Until Renewal
+            </p>
+
+            <p
+              className={`mt-2 text-6xl sm:text-7xl font-extrabold m-0 ${
+                daysRemaining <= 7
+                  ? "text-red-600"
+                  : daysRemaining <= 30
+                  ? "text-amber-600"
+                  : "text-emerald-600"
+              }`}
+            >
+              {daysRemaining}
+            </p>
+
+            <p className="text-slate-600 mt-3 text-sm m-0">
+              {daysRemaining > 0
+                ? "before your annual maintenance fee is due"
+                : "Payment is due or overdue"}
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 function DashboardCard({ title, value }: any) {
   return (
-    <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6 hover:shadow-lg transition">
-      <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+    <div className="bg-white rounded-2xl shadow-2xs border border-slate-200 p-6 hover:border-slate-300 transition">
+      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
         {title}
       </h2>
-      <p className="mt-3 text-3xl font-bold text-slate-900">{value}</p>
+      <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0A1628] break-words m-0">
+        {value}
+      </p>
     </div>
   );
 }

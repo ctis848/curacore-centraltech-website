@@ -5,7 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 const PRODUCT_PLANS = ["Starter", "Pro", "Enterprise"];
 
-// ⭐ MACHINE KEY VALIDATION
+// MACHINE KEY VALIDATION
 function isValidMachineKey(value: string) {
   // Accept ONLY:
   // - A–Z
@@ -29,7 +29,7 @@ export default function ClientLicenseRequestPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<null | { type: "error" | "success"; text: string }>(null);
 
-  // AUTO‑LOAD EMAIL + COMPANY NAME
+  // AUTO-LOAD EMAIL + COMPANY NAME
   useEffect(() => {
     async function loadUserInfo() {
       const {
@@ -60,7 +60,7 @@ export default function ClientLicenseRequestPage() {
     }
 
     loadUserInfo();
-  }, []);
+  }, [supabase]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -137,120 +137,139 @@ export default function ClientLicenseRequestPage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-8">
-
-      {/* Title */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Send License Request Key
-      </h1>
-
-      {/* Form Container */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-6"
-      >
-        {/* AUTO‑FILLED EMAIL */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">Your Email</label>
-          <input
-            type="text"
-            className="w-full px-4 py-3 border rounded-lg bg-slate-100 shadow-sm"
-            value={userEmail}
-            readOnly
-          />
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+      <div className="max-w-3xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Client Portal
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            Send License{" "}
+            <span className="text-[#2563EB]">Request Key</span>
+          </h1>
+          <p className="text-sm text-slate-600 m-0">
+            Submit your workstation request key and selected plan to generate a license.
+          </p>
         </div>
 
-        {/* AUTO‑FILLED COMPANY NAME */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">Company Name</label>
-          <input
-            type="text"
-            className="w-full px-4 py-3 border rounded-lg bg-slate-100 shadow-sm"
-            value={companyName}
-            readOnly
-          />
-        </div>
+        {/* Form Container */}
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-3xl shadow-2xs border border-slate-200 p-6 sm:p-8 space-y-6"
+        >
+          {/* AUTO-FILLED EMAIL */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Your Email
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-700"
+              value={userEmail}
+              readOnly
+            />
+          </div>
 
-        {/* PRODUCT PLAN */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">Product Plan</label>
-          <select
-            className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-            value={productName}
-            onChange={(e) => setProductName(e.target.value)}
-          >
-            <option value="">Select a product plan...</option>
-            {PRODUCT_PLANS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </div>
+          {/* AUTO-FILLED COMPANY NAME */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Company Name
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-700"
+              value={companyName}
+              readOnly
+            />
+          </div>
 
-        {/* REQUEST KEY */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            License Request Key (from your machine)
-          </label>
+          {/* PRODUCT PLAN */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Product Plan
+            </label>
+            <select
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={productName}
+              onChange={(e) => setProductName(e.target.value)}
+            >
+              <option value="">Select a product plan...</option>
+              {PRODUCT_PLANS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <textarea
-            className={`w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 ${
-              requestKey && !isValidMachineKey(requestKey)
-                ? "border-red-500 focus:ring-red-400"
-                : "border-gray-300 focus:ring-purple-400"
-            }`}
-            rows={5}
-            value={requestKey}
-            onChange={(e) => setRequestKey(e.target.value.toUpperCase())}
-            placeholder="Paste the License Request Key generated by your machine..."
-          />
+          {/* REQUEST KEY */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              License Request Key (from your machine)
+            </label>
 
-          {requestKey && !isValidMachineKey(requestKey) && (
-            <p className="text-red-600 text-sm mt-1">
-              Invalid machine key format. Only A–Z, 0–9, dashes, minimum 10 characters.
+            <textarea
+              className={`w-full px-4 py-3 text-sm font-mono border rounded-xl bg-white text-[#0A1628] focus:outline-none focus:ring-2 ${
+                requestKey && !isValidMachineKey(requestKey)
+                  ? "border-red-500 focus:ring-red-400"
+                  : "border-slate-300 focus:ring-[#2563EB]"
+              }`}
+              rows={5}
+              value={requestKey}
+              onChange={(e) => setRequestKey(e.target.value.toUpperCase())}
+              placeholder="Paste the License Request Key generated by your machine..."
+            />
+
+            {requestKey && !isValidMachineKey(requestKey) && (
+              <p className="text-red-600 text-xs font-semibold mt-1 m-0">
+                Invalid machine key format. Only A–Z, 0–9, dashes, minimum 10 characters.
+              </p>
+            )}
+          </div>
+
+          {/* NOTES */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Notes (optional)
+            </label>
+            <textarea
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Any extra info for admin..."
+            />
+          </div>
+
+          {/* MESSAGE */}
+          {msg && (
+            <p
+              className={`text-sm font-semibold p-4 rounded-2xl border m-0 ${
+                msg.type === "error"
+                  ? "bg-red-50 text-red-700 border-red-200"
+                  : "bg-emerald-50 text-emerald-800 border-emerald-200"
+              }`}
+            >
+              {msg.text}
             </p>
           )}
-        </div>
 
-        {/* NOTES */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">Notes (optional)</label>
-          <textarea
-            className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Any extra info for admin..."
-          />
-        </div>
-
-        {/* MESSAGE */}
-        {msg && (
-          <p
-            className={`text-sm font-semibold p-3 rounded-lg ${
-              msg.type === "error"
-                ? "bg-red-100 text-red-700"
-                : "bg-green-100 text-green-700"
+          {/* SUBMIT BUTTON */}
+          <button
+            type="submit"
+            disabled={saving}
+            className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
+              saving
+                ? "bg-slate-400 cursor-not-allowed text-white"
+                : "bg-[#2563EB] text-white hover:bg-blue-700"
             }`}
           >
-            {msg.text}
-          </p>
-        )}
-
-        {/* SUBMIT BUTTON */}
-        <button
-          type="submit"
-          disabled={saving}
-          className={`w-full py-4 text-lg font-bold rounded-xl shadow-lg transition transform active:scale-95 ${
-            saving
-              ? "bg-gray-400 cursor-not-allowed text-white"
-              : "bg-gradient-to-r from-emerald-500 to-green-600 text-white hover:shadow-xl hover:brightness-110"
-          }`}
-        >
-          {saving ? "Sending..." : "Send Request"}
-        </button>
-      </form>
+            {saving ? "Sending..." : "Send Request"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

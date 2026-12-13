@@ -10,32 +10,54 @@ export default function Navbar() {
   const toggleMenu = () => setOpen(!open);
 
   return (
-    <nav className="w-full border-b bg-white shadow-sm fixed top-0 left-0 z-50">
+    <nav className="w-full border-b border-slate-200 bg-white text-[#0A1628] shadow-2xs fixed top-0 left-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-
         {/* Logo */}
-        <Link href="/" className="text-xl font-bold">
-          CentralCore
+        <Link
+          href="/"
+          className="text-xl font-extrabold tracking-tight text-[#0A1628]"
+        >
+          Central<span className="text-[#2563EB]">Core</span>
         </Link>
 
         {/* Desktop Menu */}
-        <div className="hidden md:flex items-center gap-8 font-medium">
-          <Link href="/">Home</Link>
-          <Link href="/features">Features</Link>
-          <Link href="/services">Services</Link>
-          <Link href="/resources">Resources</Link>
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/products">Products</Link>
-          <Link href="/buy" className="text-yellow-600 font-semibold">Buy</Link>
+        <div className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-700">
+          <Link href="/" className="hover:text-[#0A1628] transition">
+            Home
+          </Link>
+          <Link href="/products" className="hover:text-[#0A1628] transition">
+            Products
+          </Link>
+          <Link href="/features" className="hover:text-[#0A1628] transition">
+            Features
+          </Link>
+          <Link href="/services" className="hover:text-[#0A1628] transition">
+            Services
+          </Link>
+          <Link href="/resources" className="hover:text-[#0A1628] transition">
+            Resources
+          </Link>
+          <Link href="/pricing" className="hover:text-[#0A1628] transition">
+            Pricing
+          </Link>
+          <Link
+            href="/buy"
+            className="text-[#2563EB] font-bold hover:text-blue-700 transition"
+          >
+            Buy
+          </Link>
 
           {/* AUTH ROUTES */}
-          <Link href="/auth/client/login" className="text-blue-600">
+          <Link
+            href="/auth/client/login"
+            className="text-[#0A1628] hover:text-[#2563EB] transition"
+          >
             Login
           </Link>
 
           <Link
             href="/auth/client/signup"
-            className="px-4 py-2 bg-blue-600 text-white rounded-md"
+            className="px-4 py-2 bg-[#2563EB] hover:bg-blue-700 text-white rounded-full font-bold shadow-2xs transition"
           >
             Sign Up
           </Link>
@@ -43,31 +65,44 @@ export default function Navbar() {
 
         {/* Mobile Hamburger */}
         <button
-          className="md:hidden text-gray-800"
+          type="button"
+          className="md:hidden text-[#0A1628] p-1.5 rounded-lg hover:bg-slate-100 transition"
           onClick={toggleMenu}
           aria-label="Toggle Menu"
         >
-          {open ? <X size={28} /> : <Menu size={28} />}
+          {open ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
       {/* Mobile Dropdown */}
       <div
-        className={`md:hidden bg-white border-t shadow-inner px-6 py-4 flex flex-col gap-4 font-medium transition-all duration-300 ${
-          open ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0 overflow-hidden"
+        className={`md:hidden bg-white border-t border-slate-200 px-6 py-4 flex flex-col gap-3.5 text-sm font-semibold text-slate-700 transition-all duration-300 ${
+          open ? "max-h-[520px] opacity-100" : "max-h-0 opacity-0 overflow-hidden py-0 border-t-0"
         }`}
       >
-        <Link href="/" onClick={toggleMenu}>Home</Link>
-        <Link href="/features" onClick={toggleMenu}>Features</Link>
-        <Link href="/services" onClick={toggleMenu}>Services</Link>
-        <Link href="/resources" onClick={toggleMenu}>Resources</Link>
-        <Link href="/pricing" onClick={toggleMenu}>Pricing</Link>
-        <Link href="/products" onClick={toggleMenu}>Products</Link>
+        <Link href="/" onClick={toggleMenu} className="hover:text-[#0A1628]">
+          Home
+        </Link>
+        <Link href="/products" onClick={toggleMenu} className="hover:text-[#0A1628]">
+          Products
+        </Link>
+        <Link href="/features" onClick={toggleMenu} className="hover:text-[#0A1628]">
+          Features
+        </Link>
+        <Link href="/services" onClick={toggleMenu} className="hover:text-[#0A1628]">
+          Services
+        </Link>
+        <Link href="/resources" onClick={toggleMenu} className="hover:text-[#0A1628]">
+          Resources
+        </Link>
+        <Link href="/pricing" onClick={toggleMenu} className="hover:text-[#0A1628]">
+          Pricing
+        </Link>
 
         <Link
           href="/buy"
           onClick={toggleMenu}
-          className="text-yellow-600 font-semibold"
+          className="text-[#2563EB] font-bold hover:text-blue-700"
         >
           Buy
         </Link>
@@ -76,7 +111,7 @@ export default function Navbar() {
         <Link
           href="/auth/client/login"
           onClick={toggleMenu}
-          className="text-blue-600"
+          className="text-[#0A1628] hover:text-[#2563EB]"
         >
           Login
         </Link>
@@ -84,7 +119,7 @@ export default function Navbar() {
         <Link
           href="/auth/client/signup"
           onClick={toggleMenu}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md text-center"
+          className="px-4 py-2.5 bg-[#2563EB] hover:bg-blue-700 text-white rounded-full font-bold text-center shadow-2xs transition"
         >
           Sign Up
         </Link>

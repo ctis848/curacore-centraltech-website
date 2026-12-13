@@ -41,7 +41,7 @@ export default function RenewalDetailsPage() {
     setShowToast(true);
   };
 
-  // ⭐ Load company details
+  // Load company details
   useEffect(() => {
     async function load() {
       try {
@@ -59,10 +59,27 @@ export default function RenewalDetailsPage() {
     load();
   }, [id]);
 
-  if (loading) return <div className="p-6">Loading…</div>;
-  if (!company) return <div className="p-6">Company not found.</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-600 shadow-2xs">
+          Loading…
+        </div>
+      </div>
+    );
+  }
 
-  // ⭐ Send reminder
+  if (!company) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm font-semibold text-slate-600 shadow-2xs">
+          Company not found.
+        </div>
+      </div>
+    );
+  }
+
+  // Send reminder
   const handleSendReminder = async () => {
     const res = await fetch("/api/admin/renewals/notify-company", {
       method: "POST",
@@ -72,7 +89,7 @@ export default function RenewalDetailsPage() {
     showSuccess(json.message || "Reminder sent successfully");
   };
 
-  // ⭐ Export CSV
+  // Export CSV
   const handleExport = () => {
     const rows = [
       ["Field", "Value"],
@@ -96,145 +113,196 @@ export default function RenewalDetailsPage() {
   };
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-10">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-5xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Renewal Account
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              {company.name}
+            </h1>
+          </div>
 
-      {/* TITLE */}
-      <div>
-        <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-          {company.name}
-        </h1>
-
-        <span
-          className={`inline-block mt-3 px-3 py-1 rounded-lg text-sm font-semibold ${
-            company.renewalState.includes("Expired")
-              ? "bg-red-200 text-red-800"
-              : company.renewalState.includes("3 days")
-              ? "bg-red-100 text-red-700"
-              : company.renewalState.includes("7 days")
-              ? "bg-orange-100 text-orange-700"
-              : company.renewalState.includes("30 days")
-              ? "bg-yellow-100 text-yellow-700"
-              : "bg-green-100 text-green-700"
-          }`}
-        >
-          {company.renewalState}
-        </span>
-      </div>
-
-      {/* DETAILS CARD */}
-      <div className="bg-white shadow-xl rounded-2xl p-6 border space-y-4">
-        <p className="text-lg">
-          <strong>Annual Amount:</strong>{" "}
-          ₦{Number(company.annual_amount).toLocaleString()}
-        </p>
-
-        <p className="text-lg">
-          <strong>Renewal Date:</strong>{" "}
-          {company.renewal_date
-            ? new Date(company.renewal_date).toLocaleDateString()
-            : "Unknown"}
-        </p>
-
-        <p className="text-lg">
-          <strong>Days Left:</strong> {company.daysLeft}
-        </p>
-
-        <p className="text-lg">
-          <strong>Email:</strong> {company.email}
-        </p>
-
-        <p className="text-lg">
-          <strong>Portal Password:</strong>{" "}
-          {company.portal_password || "******"}
-        </p>
-      </div>
-
-      {/* ACTION BUTTONS */}
-      <div className="flex flex-wrap gap-4">
-        <button
-          onClick={() => emailPreviewRef.current?.showModal()}
-          className="px-5 py-3 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700"
-        >
-          Preview Email
-        </button>
-
-        {company.canSendReminder && (
-          <button
-            onClick={handleSendReminder}
-            className="px-5 py-3 bg-teal-600 text-white rounded-lg shadow hover:bg-teal-700"
+          <span
+            className={`inline-block px-3.5 py-1.5 rounded-full text-xs font-bold border self-start sm:self-auto ${
+              company.renewalState.includes("Expired")
+                ? "bg-red-50 text-red-700 border-red-200"
+                : company.renewalState.includes("3 days")
+                ? "bg-red-50 text-red-700 border-red-200"
+                : company.renewalState.includes("7 days")
+                ? "bg-orange-50 text-orange-700 border-orange-200"
+                : company.renewalState.includes("30 days")
+                ? "bg-amber-50 text-amber-800 border-amber-200"
+                : "bg-emerald-50 text-emerald-700 border-emerald-200"
+            }`}
           >
-            Send Reminder
-          </button>
-        )}
-
-        <button
-          onClick={handleExport}
-          className="px-5 py-3 bg-purple-600 text-white rounded-lg shadow hover:bg-purple-700"
-        >
-          Export CSV
-        </button>
-      </div>
-
-      {/* REMINDER HISTORY */}
-      <div className="bg-white shadow-xl rounded-2xl p-6 border">
-        <h2 className="text-xl font-bold mb-4">Reminder History</h2>
-
-        {history.length === 0 ? (
-          <p className="text-slate-600">No reminders sent yet.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-100">
-              <tr>
-                <th className="p-3 text-left">Days Left</th>
-                <th className="p-3 text-left">Sent At</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((h) => (
-                <tr key={h.id} className="border-b">
-                  <td className="p-3">{h.days_left}</td>
-                  <td className="p-3">
-                    {new Date(h.sent_at).toLocaleString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {/* EMAIL PREVIEW MODAL */}
-      <dialog
-        ref={emailPreviewRef}
-        className="rounded-xl p-6 shadow-2xl max-w-lg w-full border"
-      >
-        <h2 className="text-xl font-bold mb-4">Email Preview</h2>
-
-        <div className="space-y-3 text-sm leading-relaxed">
-          <p>Hello {company.name},</p>
-
-          <p>
-            Your subscription will expire in{" "}
-            <strong>{company.daysLeft} days</strong>.
-          </p>
-
-          <p>Please renew to avoid service interruption.</p>
+            {company.renewalState}
+          </span>
         </div>
 
-        <button
-          onClick={() => emailPreviewRef.current?.close()}
-          className="mt-6 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800"
-        >
-          Close
-        </button>
-      </dialog>
+        {/* DETAILS CARD */}
+        <div className="bg-white shadow-2xs rounded-3xl p-6 sm:p-8 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Annual Amount
+            </p>
+            <p className="text-lg font-extrabold text-[#0A1628] mt-1 m-0">
+              ₦{Number(company.annual_amount).toLocaleString()}
+            </p>
+          </div>
 
-      {/* TOAST */}
-      <Toast
-        message={toastMessage}
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Renewal Date
+            </p>
+            <p className="text-lg font-extrabold text-[#0A1628] mt-1 m-0">
+              {company.renewal_date
+                ? new Date(company.renewal_date).toLocaleDateString()
+                : "Unknown"}
+            </p>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Days Left
+            </p>
+            <p className="text-lg font-extrabold text-[#2563EB] mt-1 m-0">
+              {company.daysLeft}
+            </p>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Email
+            </p>
+            <p className="text-sm font-bold text-[#0A1628] mt-1 break-all m-0">
+              {company.email}
+            </p>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:col-span-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Portal Password
+            </p>
+            <p className="text-sm font-mono font-semibold text-slate-800 mt-1 m-0">
+              {company.portal_password || "******"}
+            </p>
+          </div>
+        </div>
+
+        {/* ACTION BUTTONS */}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => emailPreviewRef.current?.showModal()}
+            className="px-5 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-slate-800 transition"
+          >
+            Preview Email
+          </button>
+
+          {company.canSendReminder && (
+            <button
+              type="button"
+              onClick={handleSendReminder}
+              className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition"
+            >
+              Send Reminder
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleExport}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
+          >
+            Export CSV
+          </button>
+        </div>
+
+        {/* REMINDER HISTORY */}
+        <div className="bg-white shadow-2xs rounded-3xl p-6 sm:p-8 border border-slate-200">
+          <h2 className="text-xl font-extrabold text-[#0A1628] mb-4 m-0">
+            Reminder History
+          </h2>
+
+          {history.length === 0 ? (
+            <p className="text-sm text-slate-600 m-0">
+              No reminders sent yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                    <th className="px-4 py-3.5 font-bold">Days Left</th>
+                    <th className="px-4 py-3.5 font-bold">Sent At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {history.map((h) => (
+                    <tr
+                      key={h.id}
+                      className="hover:bg-slate-50/80 transition"
+                    >
+                      <td className="px-4 py-3.5 font-bold text-[#0A1628]">
+                        {h.days_left}
+                      </td>
+                      <td className="px-4 py-3.5 text-slate-600">
+                        {new Date(h.sent_at).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* EMAIL PREVIEW MODAL */}
+        <dialog
+          ref={emailPreviewRef}
+          className="rounded-3xl p-6 sm:p-8 shadow-2xl max-w-lg w-full border border-slate-200 bg-white text-[#0A1628] backdrop:bg-slate-900/40"
+        >
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider mb-2">
+            Notification Preview
+          </div>
+          <h2 className="text-2xl font-extrabold text-[#0A1628] mb-4 m-0">
+            Email Preview
+          </h2>
+
+          <div className="space-y-3 text-sm leading-relaxed text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <p className="m-0">Hello {company.name},</p>
+
+            <p className="m-0">
+              Your subscription will expire in{" "}
+              <strong className="text-[#0A1628]">{company.daysLeft} days</strong>.
+            </p>
+
+            <p className="m-0">
+              Please renew to avoid service interruption.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => emailPreviewRef.current?.close()}
+            className="mt-6 px-5 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition"
+          >
+            Close
+          </button>
+        </dialog>
+
+        {/* TOAST */}
+        <Toast
+          message={toastMessage}
+          show={showToast}
+          onClose={() => setShowToast(false)}
+        />
+      </div>
     </div>
   );
 }

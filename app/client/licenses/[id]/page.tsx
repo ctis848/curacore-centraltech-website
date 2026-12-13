@@ -5,10 +5,10 @@ import { useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export default function LicenseDetailsPage() {
-  // ⭐ Explicitly type params so TS knows the shape
+  // Explicitly type params so TS knows the shape
   const params = useParams<{ id: string }>();
 
-  // ⭐ Safe extraction
+  // Safe extraction
   const id = params?.id ?? null;
 
   const supabase = supabaseBrowser();
@@ -16,7 +16,7 @@ export default function LicenseDetailsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!id) return; // ⭐ Guard against null
+    if (!id) return; // Guard against null
     loadLicense();
   }, [id]);
 
@@ -88,68 +88,174 @@ USER=${license.userId}`;
   }
 
   if (!id) {
-    return <p className="text-red-600">Invalid license ID</p>;
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-3xl mx-auto bg-white border border-red-200 rounded-2xl p-6 text-sm font-bold text-red-700 shadow-2xs">
+          Invalid license ID
+        </div>
+      </div>
+    );
   }
 
-  if (loading) return <p className="text-slate-500">Loading license…</p>;
-  if (!license) return <p className="text-slate-500">License not found.</p>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-600 shadow-2xs">
+          Loading license…
+        </div>
+      </div>
+    );
+  }
+
+  if (!license) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-500 shadow-2xs">
+          License not found.
+        </div>
+      </div>
+    );
+  }
+
+  const isActive = license.status === "ACTIVE";
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <h1 className="text-2xl font-bold">License Details</h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="max-w-3xl mx-auto p-6 sm:p-8 space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Management
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              License <span className="text-[#2563EB]">Details</span>
+            </h1>
+          </div>
 
-      <div className="bg-white shadow rounded p-4 space-y-3">
-        <p><strong>Product:</strong> {license.productName}</p>
-
-        <p className="font-mono break-all">
-          <strong>License Key:</strong> {license.licenseKey}
-        </p>
-
-        <p>
-          <strong>Status:</strong>{" "}
           <span
-            className={`px-2 py-1 rounded text-xs font-semibold ${
-              license.status === "ACTIVE"
-                ? "bg-green-100 text-green-700"
-                : "bg-yellow-100 text-yellow-700"
+            className={`inline-block px-3.5 py-1.5 rounded-full text-xs font-bold border self-start sm:self-auto ${
+              isActive
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-amber-50 text-amber-800 border-amber-200"
             }`}
           >
             {license.status}
           </span>
-        </p>
+        </div>
 
-        <p><strong>Activation Count:</strong> {license.activationCount}</p>
-        <p><strong>Max Activations:</strong> {license.maxActivations}</p>
+        {/* DETAILS CARD */}
+        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-4 text-sm text-slate-700">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Product:</strong>{" "}
+              <span className="font-bold text-[#0A1628]">
+                {license.productName}
+              </span>
+            </p>
 
-        <p>
-          <strong>Expires At:</strong>{" "}
-          {license.expiresAt ? new Date(license.expiresAt).toLocaleString() : "—"}
-        </p>
+            <p className="font-mono text-xs break-all m-0">
+              <strong className="font-sans text-sm text-[#0A1628]">
+                License Key:
+              </strong>{" "}
+              {license.licenseKey}
+            </p>
 
-        <p><strong>Created:</strong> {new Date(license.createdAt).toLocaleString()}</p>
-        <p><strong>Updated:</strong> {new Date(license.updatedAt).toLocaleString()}</p>
-      </div>
+            <p className="m-0 flex items-center gap-2">
+              <strong className="text-[#0A1628]">Status:</strong>
+              <span
+                className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold border ${
+                  isActive
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-amber-50 text-amber-800 border-amber-200"
+                }`}
+              >
+                {license.status}
+              </span>
+            </p>
+          </div>
 
-      <div className="flex flex-wrap gap-3">
-        <button onClick={copyLicenseKey} className="px-4 py-2 bg-indigo-600 text-white rounded">
-          Copy Key
-        </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+                Activation Count
+              </p>
+              <p className="text-xl font-extrabold text-[#0A1628] mt-1 m-0">
+                {license.activationCount}
+              </p>
+            </div>
 
-        <button onClick={downloadLicense} className="px-4 py-2 bg-green-600 text-white rounded">
-          Download License
-        </button>
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+                Max Activations
+              </p>
+              <p className="text-xl font-extrabold text-[#0A1628] mt-1 m-0">
+                {license.maxActivations}
+              </p>
+            </div>
+          </div>
 
-        <button onClick={renewLicense} className="px-4 py-2 bg-purple-600 text-white rounded">
-          Renew License
-        </button>
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Expires At:</strong>{" "}
+              {license.expiresAt
+                ? new Date(license.expiresAt).toLocaleString()
+                : "—"}
+            </p>
 
-        <a href={`/client/licenses/${id}/history`} className="px-4 py-2 bg-blue-600 text-white rounded">
-          Activation History
-        </a>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Created:</strong>{" "}
+              {new Date(license.createdAt).toLocaleString()}
+            </p>
 
-        <a href={`/client/licenses/${id}/transfer`} className="px-4 py-2 bg-orange-600 text-white rounded">
-          Transfer License
-        </a>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Updated:</strong>{" "}
+              {new Date(license.updatedAt).toLocaleString()}
+            </p>
+          </div>
+        </div>
+
+        {/* ACTIONS */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={copyLicenseKey}
+            className="px-5 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition shadow-2xs"
+          >
+            Copy Key
+          </button>
+
+          <button
+            type="button"
+            onClick={downloadLicense}
+            className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full hover:bg-blue-700 transition shadow-2xs"
+          >
+            Download License
+          </button>
+
+          <button
+            type="button"
+            onClick={renewLicense}
+            className="px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-full hover:bg-emerald-700 transition shadow-2xs"
+          >
+            Renew License
+          </button>
+
+          <a
+            href={`/client/licenses/${id}/history`}
+            className="px-5 py-2.5 border border-slate-300 bg-white text-[#0A1628] text-xs font-bold rounded-full hover:bg-slate-100 transition"
+          >
+            Activation History
+          </a>
+
+          <a
+            href={`/client/licenses/${id}/transfer`}
+            className="px-5 py-2.5 border border-blue-200 bg-blue-50 text-[#2563EB] text-xs font-bold rounded-full hover:bg-blue-100 transition"
+          >
+            Transfer License
+          </a>
+        </div>
       </div>
     </div>
   );

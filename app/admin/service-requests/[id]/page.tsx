@@ -57,96 +57,123 @@ export default function AdminServiceRequestView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-xl text-slate-500 animate-pulse">
-        Loading service request...
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8 flex items-center justify-center">
+        <div className="bg-white border border-slate-200 rounded-2xl px-8 py-6 text-sm font-semibold text-slate-600 shadow-2xs">
+          Loading service request...
+        </div>
       </div>
     );
   }
 
   if (error || !request) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-xl text-red-500">
-        {error || "Request not found"}
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8 flex items-center justify-center">
+        <div className="bg-white border border-red-200 rounded-2xl px-8 py-6 text-sm font-bold text-red-700 shadow-2xs">
+          {error || "Request not found"}
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 to-slate-200 pt-24 pb-16 px-4 sm:px-8">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
+  const normalizedStatus = request.status.toLowerCase();
+  const statusBadgeClass =
+    normalizedStatus === "pending"
+      ? "bg-amber-50 text-amber-800 border-amber-200"
+      : normalizedStatus === "completed" || normalizedStatus === "paid"
+      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+      : "bg-slate-100 text-slate-700 border-slate-200";
 
+  return (
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
         {/* HEADER */}
-        <div className="bg-gradient-to-r from-indigo-700 to-purple-600 p-10 text-white">
-          <h1 className="text-3xl md:text-4xl font-extrabold">
-            Service Request Details
-          </h1>
-          <p className="opacity-90 mt-2 text-sm md:text-base">
-            Request ID: {request.id}
-          </p>
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Support Administration
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Service Request <span className="text-[#2563EB]">Details</span>
+            </h1>
+            <p className="text-xs font-mono text-slate-500 mt-1 m-0">
+              Request ID: {request.id}
+            </p>
+          </div>
+
+          <span
+            className={`inline-block px-3.5 py-1.5 rounded-full text-xs font-bold border self-start sm:self-auto ${statusBadgeClass}`}
+          >
+            {request.status.toUpperCase()}
+          </span>
         </div>
 
         {/* BODY */}
-        <div className="p-10 space-y-8">
-
-          {/* STATUS BADGE */}
-          <div>
-            <span
-              className={`px-4 py-2 rounded-full text-sm font-bold shadow-sm ${
-                request.status === "pending"
-                  ? "bg-yellow-100 text-yellow-700"
-                  : request.status === "completed"
-                  ? "bg-green-100 text-green-700"
-                  : "bg-slate-200 text-slate-700"
-              }`}
-            >
-              {request.status.toUpperCase()}
-            </span>
-          </div>
-
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-6">
           {/* COMPANY INFO */}
-          <div>
-            <h2 className="text-xl font-bold text-slate-800 mb-2">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2 text-sm text-slate-700">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 m-0">
               Company Info
             </h2>
-            <p><strong>Company:</strong> {request.companyName}</p>
-            <p><strong>Contact:</strong> {request.contactName}</p>
-            <p><strong>Email:</strong> {request.email}</p>
-            <p><strong>Phone:</strong> {request.phone}</p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Company:</strong>{" "}
+              {request.companyName}
+            </p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Contact:</strong>{" "}
+              {request.contactName}
+            </p>
+            <p className="m-0 break-all">
+              <strong className="text-[#0A1628]">Email:</strong>{" "}
+              {request.email}
+            </p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Phone:</strong>{" "}
+              {request.phone}
+            </p>
           </div>
 
           {/* SERVICE DETAILS */}
-          <div>
-            <h2 className="text-xl font-bold text-slate-800 mb-2">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2 text-sm text-slate-700">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 m-0">
               Service Details
             </h2>
-            <p><strong>Type:</strong> {request.serviceType}</p>
-            <p><strong>Description:</strong> {request.description}</p>
-            <p>
-              <strong>Preferred Date:</strong>{" "}
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Type:</strong>{" "}
+              {request.serviceType}
+            </p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Description:</strong>{" "}
+              {request.description}
+            </p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Preferred Date:</strong>{" "}
               {request.preferredDate
                 ? new Date(request.preferredDate).toLocaleDateString()
                 : "Not specified"}
             </p>
-            <p><strong>Location:</strong> {request.location}</p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Location:</strong>{" "}
+              {request.location}
+            </p>
           </div>
 
           {/* ACTION BUTTONS */}
-          <div className="pt-6 flex flex-wrap gap-4">
+          <div className="pt-2 flex flex-wrap gap-3">
             <a
               href={`/admin/service-requests/${id}/proforma`}
-              className="bg-indigo-600 text-white px-6 py-3 rounded-xl text-sm md:text-base font-bold shadow-lg hover:scale-[1.02] hover:bg-indigo-700 transition"
+              className="bg-[#0A1628] text-white px-6 py-3 rounded-full text-xs font-bold shadow-2xs hover:bg-slate-800 transition"
             >
               Generate Proforma Invoice
             </a>
 
             <a
               href={`/admin/service-requests/${id}/invoice`}
-              className="bg-green-600 text-white px-6 py-3 rounded-xl text-sm md:text-base font-bold shadow-lg hover:scale-[1.02] hover:bg-green-700 transition"
+              className="bg-[#2563EB] text-white px-6 py-3 rounded-full text-xs font-bold shadow-2xs hover:bg-blue-700 transition"
             >
               Generate Final Invoice
             </a>
           </div>
-
         </div>
       </div>
     </div>

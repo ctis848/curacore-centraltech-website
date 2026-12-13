@@ -46,7 +46,7 @@ export default function InvoicesPage() {
     loadInvoices();
   }, []);
 
-  // ⭐ FIXED: Correct invoice loading logic
+  // Correct invoice loading logic
   async function loadInvoices() {
     setLoading(true);
 
@@ -61,7 +61,7 @@ export default function InvoicesPage() {
       return;
     }
 
-    // ⭐ FIX — Get client by auth_user_id
+    // Get client by auth_user_id
     const { data: client, error: clientErr } = await supabase
       .from("clients")
       .select("id")
@@ -75,7 +75,7 @@ export default function InvoicesPage() {
       return;
     }
 
-    // ⭐ FIX — Load invoices by client_id
+    // Load invoices by client_id
     const { data, error } = await supabase
       .from("invoices")
       .select("*")
@@ -232,8 +232,9 @@ export default function InvoicesPage() {
       inv.paidAt ?? "",
     ]);
 
-    const csv =
-      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join(
+      "\n"
+    );
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -289,314 +290,381 @@ export default function InvoicesPage() {
     new Set(invoices.map((i) => i.status))
   );
 
-  if (loading) return <p className="text-slate-500">Loading invoices…</p>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-7xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-600 shadow-2xs">
+          Loading invoices…
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <h1 className="text-xl font-semibold text-slate-900 mb-4">
-        Invoices & Payments
-      </h1>
-
-      {/* FILTER BAR */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <input
-          type="text"
-          placeholder="Search by invoice ID or status..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 px-4 py-2 border rounded shadow-sm min-w-[200px]"
-        />
-
-        <select
-          className="px-3 py-2 border rounded"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All Status</option>
-          {uniqueStatuses.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-
-        <select
-          className="px-3 py-2 border rounded"
-          value={currencyFilter}
-          onChange={(e) => setCurrencyFilter(e.target.value)}
-        >
-          <option value="ALL">All Currencies</option>
-          {uniqueCurrencies.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="number"
-          placeholder="Min Amount"
-          value={minAmount}
-          onChange={(e) => setMinAmount(e.target.value)}
-          className="px-3 py-2 border rounded w-32"
-        />
-
-        <input
-          type="number"
-          placeholder="Max Amount"
-          value={maxAmount}
-          onChange={(e) => setMaxAmount(e.target.value)}
-          className="px-3 py-2 border rounded w-32"
-        />
-      </div>
-
-      {/* DATE FILTERS */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-600">From:</span>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="px-2 py-1 border rounded"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-600">To:</span>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="px-2 py-1 border rounded"
-          />
-        </div>
-
-        <button
-          onClick={() => setPresetDays(7)}
-          className="px-3 py-1 text-xs bg-slate-200 rounded"
-        >
-          Last 7 Days
-        </button>
-        <button
-          onClick={() => setPresetDays(30)}
-          className="px-3 py-1 text-xs bg-slate-200 rounded"
-        >
-          Last 30 Days
-        </button>
-        <button
-          onClick={setPresetThisYear}
-          className="px-3 py-1 text-xs bg-slate-200 rounded"
-        >
-          This Year
-        </button>
-        <button
-          onClick={() => {
-            setDateFrom("");
-            setDateTo("");
-          }}
-          className="px-3 py-1 text-xs bg-slate-100 rounded"
-        >
-          Clear Dates
-        </button>
-      </div>
-
-      {/* EXPORT BUTTONS */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <button
-          onClick={exportCSV}
-          className="px-4 py-2 bg-slate-700 text-white rounded"
-        >
-          Export CSV
-        </button>
-        <button
-          onClick={exportExcel}
-          className="px-4 py-2 bg-green-600 text-white rounded"
-        >
-          Export Excel
-        </button>
-        <button
-          onClick={exportPDF}
-          className="px-4 py-2 bg-red-600 text-white rounded"
-        >
-          Export PDF
-        </button>
-      </div>
-
-      {/* TABLE */}
-      <div className="overflow-x-auto rounded-lg shadow">
-        <table className="min-w-full bg-white border">
-          <thead className="bg-slate-900 text-white">
-            <tr>
-              <th
-                className="px-4 py-3 text-left cursor-pointer"
-                onClick={() => handleSort("id")}
-              >
-                Invoice ID{getSortIcon("id")}
-              </th>
-
-              <th
-                className="px-4 py-3 text-left cursor-pointer"
-                onClick={() => handleSort("amount")}
-              >
-                Amount{getSortIcon("amount")}
-              </th>
-
-              <th
-                className="px-4 py-3 text-left cursor-pointer"
-                onClick={() => handleSort("currency")}
-              >
-                Currency{getSortIcon("currency")}
-              </th>
-
-              <th
-                className="px-4 py-3 text-left cursor-pointer"
-                onClick={() => handleSort("status")}
-              >
-                Status{getSortIcon("status")}
-              </th>
-
-              <th
-                className="px-4 py-3 text-left cursor-pointer"
-                onClick={() => handleSort("createdAt")}
-              >
-                Created{getSortIcon("createdAt")}
-              </th>
-
-              <th className="px-4 py-3 text-left">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {paginated.map((inv) => (
-              <tr
-                key={inv.id}
-                className={`border-b hover:bg-slate-100 ${
-                  inv.status === "PAID"
-                    ? "bg-green-50"
-                    : inv.status === "OVERDUE"
-                    ? "bg-red-50"
-                    : inv.status === "PENDING"
-                    ? "bg-yellow-50"
-                    : ""
-                }`}
-              >
-                <td className="px-4 py-3 font-mono">{inv.id}</td>
-
-                <td className="px-4 py-3">
-                  {inv.amount.toLocaleString()}
-                </td>
-
-                <td className="px-4 py-3">{inv.currency}</td>
-
-                <td className="px-4 py-3">
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-semibold ${
-                      inv.status === "PAID"
-                        ? "bg-green-100 text-green-700"
-                        : inv.status === "OVERDUE"
-                        ? "bg-red-100 text-red-700"
-                        : "bg-yellow-100 text-yellow-700"
-                    }`}
-                  >
-                    {inv.status}
-                  </span>
-                </td>
-
-                <td className="px-4 py-3">
-                  {inv.createdAt
-                    ? new Date(inv.createdAt).toLocaleDateString()
-                    : "—"}
-                </td>
-
-                <td className="px-4 py-3">
-                  <button
-                    onClick={() => setSelected(inv)}
-                    className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
-                  >
-                    View
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* PAGINATION */}
-      <div className="flex justify-between items-center mt-4">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          className="px-3 py-1 bg-slate-200 rounded disabled:opacity-50"
-        >
-          Previous
-        </button>
-
-        <span className="text-sm">
-          Page {currentPage} of {totalPages}
-        </span>
-
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          className="px-3 py-1 bg-slate-200 rounded disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
-
-      {/* MODAL */}
-      {selected && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-          <div className="bg-white p-6 rounded shadow-lg w-full max-w-lg">
-            <h2 className="text-xl font-bold mb-4">Invoice Details</h2>
-
-            <p>
-              <strong>Invoice ID:</strong> {selected.id}
-            </p>
-
-            <p>
-              <strong>Amount:</strong>{" "}
-              {selected.amount.toLocaleString()}
-            </p>
-
-            <p>
-              <strong>Currency:</strong> {selected.currency}
-            </p>
-
-            <p>
-              <strong>Status:</strong> {selected.status}
-            </p>
-
-            <p>
-              <strong>Created:</strong>{" "}
-              {selected.createdAt
-                ? new Date(selected.createdAt).toLocaleDateString()
-                : "—"}
-            </p>
-
-            <p>
-              <strong>Paid:</strong>{" "}
-              {selected.paidAt
-                ? new Date(selected.paidAt).toLocaleDateString()
-                : "Not Paid"}
-            </p>
-
-            <p>
-              <strong>Description:</strong>{" "}
-              {selected.description || "—"}
-            </p>
-
-            <div className="mt-6 text-right">
-              <button
-              >
-                Close
-              </button>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Client Billing
             </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Invoices &amp; <span className="text-[#2563EB]">Payments</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              View, filter, and export your organization&apos;s invoices and payment statuses.
+            </p>
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Matching Invoices:</span>
+            <span>{processed.length}</span>
           </div>
         </div>
-      )}
+
+        {/* FILTER BAR & EXPORTS */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+          <div className="flex flex-wrap gap-3 items-center">
+            <input
+              type="text"
+              placeholder="Search by invoice ID or status..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="flex-1 px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl min-w-[220px] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+
+            <select
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All Status</option>
+              {uniqueStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={currencyFilter}
+              onChange={(e) => {
+                setCurrencyFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All Currencies</option>
+              {uniqueCurrencies.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="number"
+              placeholder="Min Amount"
+              value={minAmount}
+              onChange={(e) => {
+                setMinAmount(e.target.value);
+                setPage(1);
+              }}
+              className="px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl w-32 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+
+            <input
+              type="number"
+              placeholder="Max Amount"
+              value={maxAmount}
+              onChange={(e) => {
+                setMaxAmount(e.target.value);
+                setPage(1);
+              }}
+              className="px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl w-32 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+          </div>
+
+          {/* DATE FILTERS */}
+          <div className="flex flex-wrap gap-3 items-center pt-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                From:
+              </span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3 py-1.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                To:
+              </span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3 py-1.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPresetDays(7)}
+              className="px-3.5 py-1.5 text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full hover:bg-blue-100 transition"
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresetDays(30)}
+              className="px-3.5 py-1.5 text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full hover:bg-blue-100 transition"
+            >
+              Last 30 Days
+            </button>
+            <button
+              type="button"
+              onClick={setPresetThisYear}
+              className="px-3.5 py-1.5 text-xs font-bold bg-slate-100 text-[#0A1628] border border-slate-200 rounded-full hover:bg-slate-200 transition"
+            >
+              This Year
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+              }}
+              className="px-3.5 py-1.5 text-xs font-bold bg-white text-slate-600 border border-slate-300 rounded-full hover:bg-slate-100 transition"
+            >
+              Clear Dates
+            </button>
+          </div>
+
+          {/* EXPORT BUTTONS */}
+          <div className="flex flex-wrap gap-2.5 items-center pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={exportCSV}
+              className="px-4 py-2 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={exportExcel}
+              className="px-4 py-2 bg-[#2563EB] text-white text-xs font-bold rounded-full hover:bg-blue-700 transition"
+            >
+              Export Excel
+            </button>
+            <button
+              type="button"
+              onClick={exportPDF}
+              className="px-4 py-2 border border-slate-300 bg-white text-[#0A1628] text-xs font-bold rounded-full hover:bg-slate-100 transition"
+            >
+              Export PDF
+            </button>
+          </div>
+        </div>
+
+        {/* TABLE */}
+        <div className="overflow-x-auto rounded-2xl shadow-2xs bg-white border border-slate-200">
+          <table className="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                <th
+                  className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                  onClick={() => handleSort("id")}
+                >
+                  Invoice ID{getSortIcon("id")}
+                </th>
+
+                <th
+                  className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                  onClick={() => handleSort("amount")}
+                >
+                  Amount{getSortIcon("amount")}
+                </th>
+
+                <th
+                  className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                  onClick={() => handleSort("currency")}
+                >
+                  Currency{getSortIcon("currency")}
+                </th>
+
+                <th
+                  className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                  onClick={() => handleSort("status")}
+                >
+                  Status{getSortIcon("status")}
+                </th>
+
+                <th
+                  className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                  onClick={() => handleSort("createdAt")}
+                >
+                  Created{getSortIcon("createdAt")}
+                </th>
+
+                <th className="px-4 py-3.5 font-bold">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-200">
+              {paginated.map((inv) => (
+                <tr key={inv.id} className="hover:bg-slate-50/80 transition">
+                  <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0A1628]">
+                    {inv.id}
+                  </td>
+
+                  <td className="px-4 py-3.5 font-extrabold text-[#0A1628] whitespace-nowrap">
+                    {inv.amount.toLocaleString()}
+                  </td>
+
+                  <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                    {inv.currency}
+                  </td>
+
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${
+                        inv.status === "PAID"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : inv.status === "OVERDUE"
+                          ? "bg-red-50 text-red-700 border-red-200"
+                          : "bg-amber-50 text-amber-800 border-amber-200"
+                      }`}
+                    >
+                      {inv.status}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                    {inv.createdAt
+                      ? new Date(inv.createdAt).toLocaleDateString()
+                      : "—"}
+                  </td>
+
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(inv)}
+                      className="px-3.5 py-1.5 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold transition"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* PAGINATION */}
+        <div className="flex justify-between items-center pt-2">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Previous
+          </button>
+
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Next
+          </button>
+        </div>
+
+        {/* MODAL */}
+        {selected && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-2xl w-full max-w-lg border border-slate-200 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+                Invoice Record
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#0A1628] m-0">
+                Invoice Details
+              </h2>
+
+              <div className="space-y-2.5 text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">Invoice ID:</strong>{" "}
+                  <span className="font-mono text-xs">{selected.id}</span>
+                </p>
+
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Amount:</strong>{" "}
+                  <span className="font-extrabold text-[#0A1628]">
+                    {selected.amount.toLocaleString()} {selected.currency}
+                  </span>
+                </p>
+
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Status:</strong>{" "}
+                  {selected.status}
+                </p>
+
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Created:</strong>{" "}
+                  {selected.createdAt
+                    ? new Date(selected.createdAt).toLocaleDateString()
+                    : "—"}
+                </p>
+
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Paid:</strong>{" "}
+                  {selected.paidAt
+                    ? new Date(selected.paidAt).toLocaleDateString()
+                    : "Not Paid"}
+                </p>
+
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Description:</strong>{" "}
+                  {selected.description || "—"}
+                </p>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="px-5 py-2.5 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold shadow-2xs transition"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

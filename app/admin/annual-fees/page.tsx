@@ -93,8 +93,8 @@ export default function AnnualFeesPage() {
     setLoading(false);
   }
 
-  function getUrgencyColor(date: string | null) {
-    if (!date) return "bg-gray-500";
+  function getUrgencyBadge(date: string | null) {
+    if (!date) return "text-slate-700 bg-slate-100 border-slate-200";
 
     const today = new Date();
     const due = new Date(date);
@@ -102,9 +102,9 @@ export default function AnnualFeesPage() {
       (due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
     );
 
-    if (diffDays < 0) return "bg-red-600";
-    if (diffDays <= 7) return "bg-orange-500";
-    return "bg-green-600";
+    if (diffDays < 0) return "text-red-700 bg-red-50 border-red-200";
+    if (diffDays <= 7) return "text-amber-800 bg-amber-50 border-amber-200";
+    return "text-emerald-700 bg-emerald-50 border-emerald-200";
   }
 
   function isPaid(status: string | null) {
@@ -228,179 +228,224 @@ export default function AnnualFeesPage() {
   }, [rows, search, statusFilter, clientFilter, fromDate, toDate]);
 
   if (loading) {
-    return <div className="p-6">Loading annual fees…</div>;
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-7xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+          Loading annual fees…
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="p-6 space-y-4">
-      <h1 className="text-2xl font-bold">Annual License Fees</h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Billing
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              Annual License <span className="text-[#2563EB]">Fees</span>
+            </h1>
+          </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-3 items-end">
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Search</label>
-          <input
-            className="border rounded px-2 py-1 min-w-[220px]"
-            placeholder="Client, product, license key…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Matching Records:</span>
+            <span>{filteredRows.length}</span>
+          </div>
         </div>
 
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Client</label>
-          <select
-            className="border rounded px-2 py-1"
-            value={clientFilter}
-            onChange={(e) => setClientFilter(e.target.value)}
+        {/* Filters */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-wrap gap-3 items-end">
+          <div className="flex flex-col flex-1 min-w-[220px]">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Search
+            </label>
+            <input
+              className="border border-slate-300 bg-white text-[#0A1628] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              placeholder="Client, product, license key…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Client
+            </label>
+            <select
+              className="border border-slate-300 bg-white text-[#0A1628] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={clientFilter}
+              onChange={(e) => setClientFilter(e.target.value)}
+            >
+              <option value="ALL">All clients</option>
+              {clients.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Payment status
+            </label>
+            <select
+              className="border border-slate-300 bg-white text-[#0A1628] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as "ALL" | "PAID" | "UNPAID")
+              }
+            >
+              <option value="ALL">All</option>
+              <option value="PAID">Paid</option>
+              <option value="UNPAID">Unpaid</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Due from
+            </label>
+            <input
+              type="date"
+              className="border border-slate-300 bg-white text-[#0A1628] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Due to
+            </label>
+            <input
+              type="date"
+              className="border border-slate-300 bg-white text-[#0A1628] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={exportToCSV}
+            className="ml-auto bg-[#0A1628] text-white px-5 py-2.5 rounded-full text-xs font-bold hover:bg-slate-800 transition"
           >
-            <option value="ALL">All clients</option>
-            {clients.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            Export CSV
+          </button>
         </div>
 
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Payment status</label>
-          <select
-            className="border rounded px-2 py-1"
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as "ALL" | "PAID" | "UNPAID")
-            }
-          >
-            <option value="ALL">All</option>
-            <option value="PAID">Paid</option>
-            <option value="UNPAID">Unpaid</option>
-          </select>
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Due from</label>
-          <input
-            type="date"
-            className="border rounded px-2 py-1"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Due to</label>
-          <input
-            type="date"
-            className="border rounded px-2 py-1"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-          />
-        </div>
-
-        <button
-          onClick={exportToCSV}
-          className="ml-auto bg-blue-600 text-white px-4 py-2 rounded text-sm"
-        >
-          Export CSV
-        </button>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="bg-gray-100 text-left">
-              <th className="p-2 border">Client</th>
-              <th className="p-2 border">Product</th>
-              <th className="p-2 border">License Key</th>
-              <th className="p-2 border">Base Fee</th>
-              <th className="p-2 border">Additional Fee</th>
-              <th className="p-2 border">Total Fee</th>
-              <th className="p-2 border">Due Date</th>
-              <th className="p-2 border">Status</th>
-              <th className="p-2 border">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredRows.length === 0 && (
-              <tr>
-                <td className="p-4 text-center text-gray-500" colSpan={9}>
-                  No licenses match your filters.
-                </td>
+        {/* Table */}
+        <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-2xs">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider text-left">
+                <th className="px-4 py-3.5 font-bold">Client</th>
+                <th className="px-4 py-3.5 font-bold">Product</th>
+                <th className="px-4 py-3.5 font-bold">License Key</th>
+                <th className="px-4 py-3.5 font-bold">Base Fee</th>
+                <th className="px-4 py-3.5 font-bold">Additional Fee</th>
+                <th className="px-4 py-3.5 font-bold">Total Fee</th>
+                <th className="px-4 py-3.5 font-bold">Due Date</th>
+                <th className="px-4 py-3.5 font-bold">Status</th>
+                <th className="px-4 py-3.5 font-bold">Actions</th>
               </tr>
-            )}
-
-            {filteredRows.map((row) => (
-              <tr key={row.id} className="border-b">
-                <td className="p-2 border align-top">
-                  <div className="font-semibold">
-                    {row.Client?.companyname || "—"}
-                  </div>
-                  <div className="text-xs text-gray-600">
-                    {row.Client?.email || "No email"}
-                  </div>
-                </td>
-
-                <td className="p-2 border align-top">
-                  {row.productName || "—"}
-                </td>
-
-                <td className="p-2 border align-top">
-                  <code className="text-xs">{row.licenseKey || "—"}</code>
-                </td>
-
-                <td className="p-2 border align-top">
-                  ₦{row.baseFee.toLocaleString()}
-                </td>
-
-                <td className="p-2 border align-top">
-                  ₦{row.additionalFee.toLocaleString()}
-                </td>
-
-                <td className="p-2 border align-top font-bold">
-                  ₦{row.finalFee.toLocaleString()}
-                </td>
-
-                <td className="p-2 border align-top">
-                  {row.renewalduedate
-                    ? new Date(row.renewalduedate).toLocaleDateString()
-                    : "—"}
-                </td>
-
-                <td className="p-2 border align-top">
-                  <span
-                    className={`px-3 py-1 rounded text-white text-xs ${getUrgencyColor(
-                      row.renewalduedate
-                    )}`}
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {filteredRows.length === 0 && (
+                <tr>
+                  <td
+                    className="p-6 text-center text-slate-500"
+                    colSpan={9}
                   >
-                    {row.renewalstatus || "UNKNOWN"}
-                  </span>
-                </td>
+                    No licenses match your filters.
+                  </td>
+                </tr>
+              )}
 
-                <td className="p-2 border align-top space-y-1">
-                  <button
-                    onClick={() => togglePaid(row)}
-                    className={`w-full px-2 py-1 rounded text-xs ${
-                      isPaid(row.renewalstatus)
-                        ? "bg-green-600 text-white"
-                        : "bg-gray-200 text-gray-800"
-                    }`}
-                  >
-                    {isPaid(row.renewalstatus) ? "Mark Unpaid" : "Mark Paid"}
-                  </button>
+              {filteredRows.map((row) => (
+                <tr
+                  key={row.id}
+                  className="hover:bg-slate-50/80 transition"
+                >
+                  <td className="px-4 py-3.5 align-top">
+                    <div className="font-bold text-[#0A1628]">
+                      {row.Client?.companyname || "—"}
+                    </div>
+                    <div className="text-xs text-slate-600 mt-0.5">
+                      {row.Client?.email || "No email"}
+                    </div>
+                  </td>
 
-                  <button
-                    onClick={() => sendReminder(row)}
-                    className="w-full px-2 py-1 rounded text-xs bg-purple-600 text-white"
-                  >
-                    Send Reminder
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <td className="px-4 py-3.5 align-top text-slate-800">
+                    {row.productName || "—"}
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top">
+                    <code className="text-xs font-mono text-slate-800 bg-slate-100 px-2 py-1 rounded-md">
+                      {row.licenseKey || "—"}
+                    </code>
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top text-slate-700">
+                    ₦{row.baseFee.toLocaleString()}
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top text-slate-700">
+                    ₦{row.additionalFee.toLocaleString()}
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top font-extrabold text-[#0A1628]">
+                    ₦{row.finalFee.toLocaleString()}
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top text-slate-700 whitespace-nowrap">
+                    {row.renewalduedate
+                      ? new Date(row.renewalduedate).toLocaleDateString()
+                      : "—"}
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full border text-xs font-bold ${getUrgencyBadge(
+                        row.renewalduedate
+                      )}`}
+                    >
+                      {row.renewalstatus || "UNKNOWN"}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3.5 align-top space-y-1.5 min-w-[125px]">
+                    <button
+                      type="button"
+                      onClick={() => togglePaid(row)}
+                      className={`w-full px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                        isPaid(row.renewalstatus)
+                          ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                          : "bg-slate-100 text-[#0A1628] border border-slate-300 hover:bg-slate-200"
+                      }`}
+                    >
+                      {isPaid(row.renewalstatus) ? "Mark Unpaid" : "Mark Paid"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => sendReminder(row)}
+                      className="w-full px-3 py-1.5 rounded-full text-xs font-bold bg-[#2563EB] text-white hover:bg-blue-700 transition"
+                    >
+                      Send Reminder
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

@@ -191,9 +191,9 @@ export default function AdminDashboardPage() {
       (renewal.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
     );
 
-    if (diffDays <= 3) return "text-red-700 bg-red-100 border-red-300";
-    if (diffDays <= 7) return "text-orange-700 bg-orange-100 border-orange-300";
-    return "text-amber-700 bg-amber-100 border-amber-300";
+    if (diffDays <= 3) return "text-red-700 bg-red-50 border-red-200";
+    if (diffDays <= 7) return "text-orange-700 bg-orange-50 border-orange-200";
+    return "text-amber-800 bg-amber-50 border-amber-200";
   };
 
   /* -----------------------------
@@ -216,107 +216,126 @@ export default function AdminDashboardPage() {
      RENDER UI
   ------------------------------*/
   return (
-    <div className="space-y-10 p-6 max-w-7xl mx-auto">
-      <div>
-        <h2 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-          Admin Dashboard
-        </h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Global overview of licenses, renewals, payments, and support.
-        </p>
-      </div>
-
-      {loading ? (
-        <p className="text-sm text-slate-600">Loading admin data...</p>
-      ) : (
-        <>
-          {/* METRIC CARDS */}
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <DashboardCard
-              title="Active Licenses"
-              value={stats.totalActiveLicenses}
-              subtitle="Across all clients"
-              color="from-emerald-50 to-emerald-100 border-emerald-200"
-            />
-
-            <DashboardCard
-              title="Inactive / Expired Licenses"
-              value={stats.totalInactiveLicenses}
-              subtitle="Need attention"
-              color="from-slate-50 to-slate-100 border-slate-200"
-            />
-
-            <DashboardCard
-              title="Renewal Due in 14 Days"
-              value={stats.annualDueSoon}
-              subtitle="Clients approaching renewal"
-              color="from-amber-50 to-amber-100 border-amber-200"
-            />
-
-            <DashboardCard
-              title="Overdue Renewals"
-              value={stats.overdueCount}
-              subtitle="Unpaid after due date"
-              color="from-red-50 to-red-100 border-red-200"
-            />
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="space-y-6 p-6 sm:p-8 max-w-7xl mx-auto">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Administration
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Admin <span className="text-[#2563EB]">Dashboard</span>
+            </h2>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Global overview of licenses, renewals, payments, and support.
+            </p>
           </div>
 
-          {/* LIST SECTIONS */}
-          <section className="grid gap-6 md:grid-cols-2">
-            {/* DUE SOON */}
-            <ListSection
-              title="Renewal Due in 14 Days"
-              emptyText="No clients due soon."
-              items={dueSoonClients}
-              renderItem={(client: ClientRenewal) => (
-                <ListItem
-                  title={client.companyName}
-                  subtitle={`Renewal Date: ${new Date(
-                    client.renewalDate
-                  ).toLocaleDateString()}`}
-                  badge="Due Soon"
-                  badgeColor={getUrgencyBadge(client.renewalDate)}
-                  onEmail={() => sendReminderEmail(client)}
-                />
-              )}
-            />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Pending Requests:</span>
+            <span>{stats.pendingLicenseRequests}</span>
+          </div>
+        </div>
 
-            {/* OVERDUE */}
-            <ListSection
-              title="Overdue & Unpaid"
-              emptyText="No overdue clients."
-              items={overdueClients}
-              renderItem={(client: ClientRenewal) => (
-                <ListItem
-                  title={client.companyName}
-                  subtitle={`Renewal Date: ${new Date(
-                    client.renewalDate
-                  ).toLocaleDateString()}`}
-                  badge="Overdue"
-                  badgeColor="text-red-700 bg-red-100 border-red-300"
-                  onEmail={() => sendReminderEmail(client)}
-                />
-              )}
-            />
-          </section>
-
-          {/* SUPPORT TICKETS */}
-          <ListSection
-            title="Open Support Tickets"
-            emptyText="No open support tickets."
-            items={recentTickets}
-            renderItem={(t: SupportTicket) => (
-              <ListItem
-                title={t.subject}
-                subtitle={`Ticket ID: ${t.id}`}
-                badge="Open"
-                badgeColor="text-blue-700 bg-blue-100 border-blue-300"
-                onClick={() => router.push(`/admin/support/${t.id}`)}
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading admin data...
+          </div>
+        ) : (
+          <>
+            {/* METRIC CARDS */}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <DashboardCard
+                title="Active Licenses"
+                value={stats.totalActiveLicenses}
+                subtitle="Across all clients"
+                accent="text-emerald-600"
               />
-            )}
-          />
-        </>
-      )}
+
+              <DashboardCard
+                title="Inactive / Expired Licenses"
+                value={stats.totalInactiveLicenses}
+                subtitle="Need attention"
+                accent="text-[#0A1628]"
+              />
+
+              <DashboardCard
+                title="Renewal Due in 14 Days"
+                value={stats.annualDueSoon}
+                subtitle="Clients approaching renewal"
+                accent="text-[#2563EB]"
+              />
+
+              <DashboardCard
+                title="Overdue Renewals"
+                value={stats.overdueCount}
+                subtitle="Unpaid after due date"
+                accent="text-red-600"
+              />
+            </div>
+
+            {/* LIST SECTIONS */}
+            <section className="grid gap-6 md:grid-cols-2">
+              {/* DUE SOON */}
+              <ListSection
+                title="Renewal Due in 14 Days"
+                emptyText="No clients due soon."
+                items={dueSoonClients}
+                renderItem={(client: ClientRenewal) => (
+                  <ListItem
+                    key={client.id}
+                    title={client.companyName}
+                    subtitle={`Renewal Date: ${new Date(
+                      client.renewalDate
+                    ).toLocaleDateString()}`}
+                    badge="Due Soon"
+                    badgeColor={getUrgencyBadge(client.renewalDate)}
+                    onEmail={() => sendReminderEmail(client)}
+                  />
+                )}
+              />
+
+              {/* OVERDUE */}
+              <ListSection
+                title="Overdue & Unpaid"
+                emptyText="No overdue clients."
+                items={overdueClients}
+                renderItem={(client: ClientRenewal) => (
+                  <ListItem
+                    key={client.id}
+                    title={client.companyName}
+                    subtitle={`Renewal Date: ${new Date(
+                      client.renewalDate
+                    ).toLocaleDateString()}`}
+                    badge="Overdue"
+                    badgeColor="text-red-700 bg-red-50 border-red-200"
+                    onEmail={() => sendReminderEmail(client)}
+                  />
+                )}
+              />
+            </section>
+
+            {/* SUPPORT TICKETS */}
+            <ListSection
+              title="Open Support Tickets"
+              emptyText="No open support tickets."
+              items={recentTickets}
+              renderItem={(t: SupportTicket) => (
+                <ListItem
+                  key={t.id}
+                  title={t.subject}
+                  subtitle={`Ticket ID: ${t.id}`}
+                  badge="Open"
+                  badgeColor="text-[#2563EB] bg-blue-50 border-blue-200"
+                  onClick={() => router.push(`/admin/support/${t.id}`)}
+                />
+              )}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -329,23 +348,19 @@ function DashboardCard({
   title,
   value,
   subtitle,
-  color,
+  accent,
 }: {
   title: string;
   value: number;
   subtitle: string;
-  color: string;
+  accent: string;
 }) {
   return (
-    <div
-      className={`flex flex-col rounded-2xl border p-5 shadow-md bg-gradient-to-br ${color} hover:shadow-lg transition`}
-    >
-      <span className="text-xs font-medium uppercase text-slate-600 tracking-wide">
+    <div className="flex flex-col rounded-2xl border border-slate-200 p-6 shadow-2xs bg-white hover:border-slate-300 transition">
+      <span className="text-xs font-bold uppercase text-slate-500 tracking-wider">
         {title}
       </span>
-      <span className="mt-3 text-3xl font-extrabold text-slate-900">
-        {value}
-      </span>
+      <span className={`mt-3 text-3xl font-extrabold ${accent}`}>{value}</span>
       <span className="mt-1 text-xs text-slate-600">{subtitle}</span>
     </div>
   );
@@ -363,13 +378,17 @@ function ListSection({
   renderItem: (item: any) => React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border bg-white p-5 shadow-md">
-      <h3 className="text-sm font-semibold text-slate-800 mb-3">{title}</h3>
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-4 m-0">
+        {title}
+      </h3>
 
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">{emptyText}</p>
+        <p className="text-sm text-slate-500 m-0">{emptyText}</p>
       ) : (
-        <ul className="space-y-3 text-sm">{items.map(renderItem)}</ul>
+        <ul className="space-y-3 text-sm list-none p-0 m-0">
+          {items.map(renderItem)}
+        </ul>
       )}
     </div>
   );
@@ -391,23 +410,24 @@ function ListItem({
   onEmail?: () => void;
 }) {
   return (
-    <li className="flex items-center justify-between border rounded-lg px-3 py-2 hover:bg-slate-50 transition">
-      <div>
-        <p className="font-medium">{title}</p>
-        <p className="text-xs text-slate-500">{subtitle}</p>
+    <li className="flex items-center justify-between gap-3 border border-slate-200 bg-slate-50 rounded-xl px-4 py-3 hover:bg-slate-100/70 transition">
+      <div className="min-w-0">
+        <p className="font-bold text-[#0A1628] truncate m-0">{title}</p>
+        <p className="text-xs text-slate-500 truncate mt-0.5 m-0">{subtitle}</p>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 shrink-0">
         <span
-          className={`text-xs font-medium px-2 py-1 rounded border ${badgeColor}`}
+          className={`text-xs font-bold px-3 py-1 rounded-full border ${badgeColor}`}
         >
           {badge}
         </span>
 
         {onEmail && (
           <button
+            type="button"
             onClick={onEmail}
-            className="text-xs font-medium text-purple-600 hover:underline"
+            className="text-xs font-bold px-3 py-1 rounded-full bg-white border border-slate-300 text-[#0A1628] hover:bg-slate-100 transition"
           >
             Email
           </button>
@@ -415,8 +435,9 @@ function ListItem({
 
         {onClick && (
           <button
+            type="button"
             onClick={onClick}
-            className="text-xs font-medium text-blue-600 hover:underline"
+            className="text-xs font-bold px-3.5 py-1 rounded-full bg-[#0A1628] text-white hover:bg-slate-800 transition"
           >
             View
           </button>

@@ -22,36 +22,43 @@ export default function Testimonials() {
   ];
 
   return (
-    <section className="py-24 px-6 bg-teal-800 text-white">
-      <div className="max-w-6xl mx-auto text-center">
-
+    <section className="py-20 px-4 sm:px-6 bg-slate-50 text-[#0A1628] border-t border-slate-200">
+      <div className="max-w-7xl mx-auto">
         {/* Heading */}
-        <h2 className="text-5xl md:text-6xl font-black mb-16">
-          Trusted by Leading Healthcare Providers
-        </h2>
+        <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 text-[#2563EB] text-xs font-bold uppercase tracking-wider shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            Customer Stories
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            Trusted by Leading{" "}
+            <span className="text-[#2563EB]">Healthcare Providers</span>
+          </h2>
+        </div>
 
         {/* Testimonials Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           {testimonials.map((t, index) => (
             <div
               key={index}
-              className="bg-teal-900/50 backdrop-blur-sm rounded-3xl p-10 border border-teal-700 shadow-xl"
+              className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xs flex flex-col justify-between space-y-6"
             >
-              <p className="text-xl mb-8 italic leading-relaxed">
-                "{t.quote}"
+              <p className="text-sm sm:text-base italic leading-relaxed text-slate-700 m-0">
+                &ldquo;{t.quote}&rdquo;
               </p>
 
-              <p className="font-bold text-2xl text-yellow-400">
-                {t.name}
-              </p>
+              <div className="pt-4 border-t border-slate-200">
+                <p className="font-extrabold text-base text-[#0A1628] m-0">
+                  {t.name}
+                </p>
 
-              <p className="text-white text-lg mt-2">
-                {t.subtitle}
-              </p>
+                <p className="text-xs font-bold text-[#2563EB] mt-1 m-0">
+                  {t.subtitle}
+                </p>
+              </div>
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );

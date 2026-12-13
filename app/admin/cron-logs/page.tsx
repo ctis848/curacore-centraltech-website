@@ -32,11 +32,17 @@ const AUTO_REFRESH_MS = 30_000;
 // -----------------------------------------------------
 // TOAST COMPONENT
 // -----------------------------------------------------
-function Toast({ message, type }: { message: string; type: "success" | "error" }) {
+function Toast({
+  message,
+  type,
+}: {
+  message: string;
+  type: "success" | "error";
+}) {
   return (
     <div
       className={`
-        fixed top-5 right-5 px-4 py-3 rounded-lg shadow-lg text-white text-sm z-50
+        fixed top-5 right-5 px-4 py-3 rounded-xl shadow-lg text-white text-sm font-semibold z-50
         transition-all duration-300
         ${type === "success" ? "bg-emerald-600" : "bg-red-600"}
       `}
@@ -63,7 +69,10 @@ export default function CronLogsPage() {
   const [selectedLog, setSelectedLog] = useState<CronLog | null>(null);
 
   const [runningCron, setRunningCron] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    type: "success" | "error";
+  } | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
 
   // ROLE-BASED ACCESS
@@ -105,12 +114,18 @@ export default function CronLogsPage() {
       const json = await res.json();
 
       if (json.success) {
-        setToast({ message: `Cron executed successfully. Sent: ${json.count}`, type: "success" });
+        setToast({
+          message: `Cron executed successfully. Sent: ${json.count}`,
+          type: "success",
+        });
         await loadLogs();
       } else {
-        setToast({ message: "Cron executed but returned an error.", type: "error" });
+        setToast({
+          message: "Cron executed but returned an error.",
+          type: "error",
+        });
       }
-    } catch (err) {
+    } catch {
       setToast({ message: "Failed to run cron.", type: "error" });
     } finally {
       setRunningCron(false);
@@ -123,24 +138,31 @@ export default function CronLogsPage() {
   // CONFIRMATION MODAL
   // -----------------------------------------------------
   const ConfirmModal = () => (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-sm space-y-4">
-        <h2 className="text-lg font-semibold text-slate-800">Run Cron Now?</h2>
-        <p className="text-sm text-slate-600">
+    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-3xl shadow-xl p-6 sm:p-7 w-full max-w-sm space-y-4 border border-slate-200">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+          Manual Execution
+        </div>
+        <h2 className="text-lg font-extrabold text-[#0A1628] m-0">
+          Run Cron Now?
+        </h2>
+        <p className="text-sm text-slate-600 m-0">
           This will immediately execute the renewal reminder cron job.
         </p>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-3 pt-2">
           <button
+            type="button"
             onClick={() => setShowConfirm(false)}
-            className="px-4 py-2 bg-slate-200 rounded-lg hover:bg-slate-300 text-sm"
+            className="px-4 py-2 border border-slate-300 bg-white text-[#0A1628] rounded-full hover:bg-slate-100 text-xs font-bold transition"
           >
             Cancel
           </button>
 
           <button
+            type="button"
             onClick={runCronNow}
-            className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm"
+            className="px-5 py-2 bg-[#2563EB] text-white rounded-full hover:bg-blue-700 text-xs font-bold transition"
           >
             Yes, Run Now
           </button>
@@ -237,8 +259,7 @@ export default function CronLogsPage() {
     const perDayCounts = Object.entries(perDayMap)
       .map(([date, count]) => ({ date, count }))
       .sort(
-        (a, b) =>
-          new Date(a.date).getTime() - new Date(b.date).getTime()
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
       );
 
     return {
@@ -262,20 +283,20 @@ export default function CronLogsPage() {
   // -----------------------------------------------------
   // STATUS BADGE COLORS
   // -----------------------------------------------------
-  function statusColor(s: CronLog["status"]) {
+  function statusBadge(s: CronLog["status"]) {
     switch (s) {
       case "success":
-        return "bg-green-200 text-green-800";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
       case "failed":
-        return "bg-red-200 text-red-800";
+        return "bg-red-50 text-red-700 border-red-200";
       case "warning":
-        return "bg-yellow-200 text-yellow-800";
+        return "bg-amber-50 text-amber-800 border-amber-200";
       case "running":
-        return "bg-blue-200 text-blue-800";
+        return "bg-blue-50 text-[#2563EB] border-blue-200";
       case "info":
-        return "bg-purple-200 text-purple-800";
+        return "bg-slate-100 text-[#0A1628] border-slate-200";
       default:
-        return "bg-slate-200 text-slate-800";
+        return "bg-slate-100 text-slate-700 border-slate-200";
     }
   }
 
@@ -302,9 +323,7 @@ export default function CronLogsPage() {
         padding +
         (i / Math.max(1, data.length - 1)) * (width - padding * 2);
       const y =
-        height -
-        padding -
-        (d.count / max) * (height - padding * 2);
+        height - padding - (d.count / max) * (height - padding * 2);
       return { x, y };
     });
 
@@ -314,27 +333,20 @@ export default function CronLogsPage() {
 
     return (
       <div className="space-y-2">
-        <svg width={width} height={height} className="border rounded bg-slate-50">
-          <path
-            d={path}
-            fill="none"
-            stroke="#4f46e5"
-            strokeWidth={2}
-          />
+        <svg
+          width={width}
+          height={height}
+          className="border border-slate-200 rounded-xl bg-slate-50"
+        >
+          <path d={path} fill="none" stroke="#2563EB" strokeWidth={2} />
           {points.map((p, i) => (
-            <circle
-              key={i}
-              cx={p.x}
-              cy={p.y}
-              r={3}
-              fill="#4f46e5"
-            />
+            <circle key={i} cx={p.x} cy={p.y} r={3.5} fill="#2563EB" />
           ))}
         </svg>
-        <div className="flex flex-wrap gap-2 text-xs text-slate-600">
+        <div className="flex flex-wrap gap-3 text-xs text-slate-600">
           {data.map((d) => (
             <span key={d.date}>
-              {d.date}: <strong>{d.count}</strong>
+              {d.date}: <strong className="text-[#0A1628]">{d.count}</strong>
             </span>
           ))}
         </div>
@@ -346,307 +358,343 @@ export default function CronLogsPage() {
   // RENDER
   // -----------------------------------------------------
   return (
-    <div className="p-10 max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
+        {/* TOAST */}
+        {toast && <Toast message={toast.message} type={toast.type} />}
 
-      {/* TOAST */}
-      {toast && <Toast message={toast.message} type={toast.type} />}
+        {/* CONFIRM MODAL */}
+        {showConfirm && <ConfirmModal />}
 
-      {/* CONFIRM MODAL */}
-      {showConfirm && <ConfirmModal />}
+        {/* HEADER + MANUAL CRON BUTTON */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Automation Monitor
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              Cron Job <span className="text-[#2563EB]">Dashboard</span>
+            </h1>
+            <p className="text-xs font-medium text-slate-500 mt-1 m-0">
+              Auto-refresh every 30 seconds
+            </p>
+          </div>
 
-      {/* HEADER + MANUAL CRON BUTTON */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-            Cron Job Dashboard
-          </h1>
-          <p className="text-xs text-slate-500">
-            Auto-refresh every 30 seconds
-          </p>
+          {userRole === "admin" && (
+            <button
+              type="button"
+              onClick={() => setShowConfirm(true)}
+              disabled={runningCron}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold shadow-2xs flex items-center gap-2 transition self-start md:self-auto shrink-0 ${
+                runningCron
+                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  : "bg-[#0A1628] text-white hover:bg-slate-800"
+              }`}
+            >
+              {runningCron && (
+                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              )}
+              {runningCron ? "Running…" : "Run Cron Now"}
+            </button>
+          )}
         </div>
 
-        {userRole === "admin" && (
-          <button
-            onClick={() => setShowConfirm(true)}
-            disabled={runningCron}
-            className={`px-5 py-2 rounded-lg text-white font-semibold shadow flex items-center gap-2
-              ${
-                runningCron
-                  ? "bg-slate-400 cursor-not-allowed"
-                  : "bg-emerald-600 hover:bg-emerald-700"
-              }`}
+        {/* DASHBOARD CARDS */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-white rounded-2xl shadow-2xs p-5 border border-slate-200 hover:border-blue-300 transition">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Last Run
+            </p>
+            <p className="text-sm font-bold text-[#0A1628] mt-2 m-0">
+              {stats.lastRun
+                ? new Date(stats.lastRun).toLocaleString("en-NG", {
+                    timeZone: "Africa/Lagos",
+                  })
+                : "—"}
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-2xs p-5 border border-slate-200 hover:border-blue-300 transition">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Next Run (assumed)
+            </p>
+            <p className="text-sm font-bold text-[#0A1628] mt-2 m-0">
+              {stats.nextRun
+                ? new Date(stats.nextRun).toLocaleString("en-NG", {
+                    timeZone: "Africa/Lagos",
+                  })
+                : "—"}
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-2xs p-5 border border-slate-200 hover:border-blue-300 transition">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Reminders Sent Today
+            </p>
+            <p className="text-2xl font-extrabold text-emerald-700 mt-2 m-0">
+              {stats.remindersToday}
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-2xs p-5 border border-slate-200 hover:border-blue-300 transition">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Failures Today
+            </p>
+            <p className="text-2xl font-extrabold text-red-700 mt-2 m-0">
+              {stats.failuresToday}
+            </p>
+          </div>
+        </div>
+
+        {/* GRAPH */}
+        <div className="bg-white rounded-2xl shadow-2xs p-6 border border-slate-200 space-y-3">
+          <h2 className="text-base font-bold text-[#0A1628] m-0">
+            Reminders Per Day
+          </h2>
+          <RemindersGraph />
+        </div>
+
+        {/* FILTERS */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 bg-white p-5 rounded-2xl shadow-2xs border border-slate-200">
+          <select
+            className="border border-slate-300 bg-white text-[#0A1628] px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
           >
-            {runningCron && (
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            )}
-            {runningCron ? "Running…" : "Run Cron Now"}
+            <option value="ALL">All Status</option>
+            <option value="success">Success</option>
+            <option value="failed">Failed</option>
+            <option value="warning">Warning</option>
+            <option value="running">Running</option>
+            <option value="info">Info</option>
+          </select>
+
+          <input
+            type="text"
+            placeholder="Search message, job name, or error…"
+            className="border border-slate-300 bg-white text-[#0A1628] px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <input
+            type="date"
+            className="border border-slate-300 bg-white text-[#0A1628] px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+          />
+
+          <input
+            type="date"
+            className="border border-slate-300 bg-white text-[#0A1628] px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+          />
+
+          <button
+            type="button"
+            onClick={loadLogs}
+            className="bg-[#2563EB] text-white rounded-full px-5 py-2.5 text-xs font-bold hover:bg-blue-700 transition"
+          >
+            Refresh
           </button>
+        </div>
+
+        {/* Loading */}
+        {loading && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading logs…
+          </div>
+        )}
+
+        {/* Empty */}
+        {!loading && filtered.length === 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-500 shadow-2xs">
+            No logs found.
+          </div>
+        )}
+
+        {/* TABLE + PAGINATION */}
+        {!loading && filtered.length > 0 && (
+          <div className="space-y-4">
+            <div className="bg-white shadow-2xs rounded-2xl overflow-x-auto border border-slate-200">
+              <table className="min-w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                    <th className="px-4 py-3.5 font-bold">Date</th>
+                    <th className="px-4 py-3.5 font-bold">Job</th>
+                    <th className="px-4 py-3.5 font-bold">Status</th>
+                    <th className="px-4 py-3.5 font-bold">Message</th>
+                    <th className="px-4 py-3.5 font-bold">Error</th>
+                    <th className="px-4 py-3.5 font-bold text-center">
+                      Details
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-200">
+                  {paginated.map((log) => (
+                    <tr
+                      key={log.id}
+                      className="hover:bg-slate-50/80 transition"
+                    >
+                      <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                        {new Date(log.created_at).toLocaleString("en-NG", {
+                          timeZone: "Africa/Lagos",
+                        })}
+                      </td>
+
+                      <td className="px-4 py-3.5 font-bold text-[#0A1628] whitespace-nowrap">
+                        {log.job_name}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${statusBadge(
+                            log.status
+                          )}`}
+                        >
+                          {log.status}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-slate-700">
+                        {log.message}
+                      </td>
+
+                      <td className="px-4 py-3.5 text-red-700 font-medium">
+                        {log.error || "—"}
+                      </td>
+
+                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedLog(log)}
+                          className="text-xs font-bold text-[#2563EB] hover:underline"
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination controls */}
+            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600 pt-1">
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className={`px-4 py-2 rounded-full border transition ${
+                    page === 1
+                      ? "text-slate-400 border-slate-200 bg-white cursor-not-allowed"
+                      : "text-[#0A1628] border-slate-300 bg-white hover:bg-slate-100"
+                  }`}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page === totalPages}
+                  onClick={() =>
+                    setPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  className={`px-4 py-2 rounded-full border transition ${
+                    page === totalPages
+                      ? "text-slate-400 border-slate-200 bg-white cursor-not-allowed"
+                      : "text-[#0A1628] border-slate-300 bg-white hover:bg-slate-100"
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW DETAILS MODAL */}
+        {selectedLog && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-7 max-w-xl w-full space-y-4 border border-slate-200">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold text-[#0A1628] m-0">
+                  Log Details
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLog(null)}
+                  className="text-xs font-bold text-slate-500 hover:text-[#0A1628]"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="space-y-2.5 text-sm text-slate-700">
+                <p className="m-0">
+                  <span className="font-bold text-[#0A1628]">ID:</span>{" "}
+                  {selectedLog.id}
+                </p>
+                <p className="m-0">
+                  <span className="font-bold text-[#0A1628]">Job:</span>{" "}
+                  {selectedLog.job_name}
+                </p>
+                <p className="m-0">
+                  <span className="font-bold text-[#0A1628]">Status:</span>{" "}
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusBadge(
+                      selectedLog.status
+                    )}`}
+                  >
+                    {selectedLog.status}
+                  </span>
+                </p>
+                <p className="m-0">
+                  <span className="font-bold text-[#0A1628]">Date:</span>{" "}
+                  {new Date(selectedLog.created_at).toLocaleString("en-NG", {
+                    timeZone: "Africa/Lagos",
+                  })}
+                </p>
+                <p className="m-0">
+                  <span className="font-bold text-[#0A1628]">Message:</span>{" "}
+                  {selectedLog.message}
+                </p>
+                <p className="m-0">
+                  <span className="font-bold text-[#0A1628]">Error:</span>{" "}
+                  {selectedLog.error || "—"}
+                </p>
+
+                {selectedLog.metadata && (
+                  <div className="pt-1">
+                    <p className="font-bold text-[#0A1628] mb-1 m-0">
+                      Metadata:
+                    </p>
+                    <pre className="bg-slate-100 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 overflow-auto m-0">
+                      {JSON.stringify(selectedLog.metadata, null, 2)}
+                    </pre>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedLog(null)}
+                  className="px-5 py-2 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold transition"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
-
-      {/* DASHBOARD CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl shadow p-4 border">
-          <p className="text-xs text-slate-500">Last Run</p>
-          <p className="text-sm font-semibold mt-1">
-            {stats.lastRun
-              ? new Date(stats.lastRun).toLocaleString("en-NG", {
-                  timeZone: "Africa/Lagos",
-                })
-              : "—"}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl shadow p-4 border">
-          <p className="text-xs text-slate-500">Next Run (assumed)</p>
-          <p className="text-sm font-semibold mt-1">
-            {stats.nextRun
-              ? new Date(stats.nextRun).toLocaleString("en-NG", {
-                  timeZone: "Africa/Lagos",
-                })
-              : "—"}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl shadow p-4 border">
-          <p className="text-xs text-slate-500">Reminders Sent Today</p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">
-            {stats.remindersToday}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl shadow p-4 border">
-          <p className="text-xs text-slate-500">Failures Today</p>
-          <p className="text-2xl font-bold text-red-600 mt-1">
-            {stats.failuresToday}
-          </p>
-        </div>
-      </div>
-      {/* GRAPH */}
-      <div className="bg-white rounded-xl shadow p-6 border space-y-3">
-        <h2 className="text-lg font-semibold text-slate-800">
-          Reminders Per Day
-        </h2>
-        <RemindersGraph />
-      </div>
-
-      {/* FILTERS */}
-      <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 bg-white p-6 rounded-xl shadow">
-        <select
-          className="border p-2 rounded"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="ALL">All Status</option>
-          <option value="success">Success</option>
-          <option value="failed">Failed</option>
-          <option value="warning">Warning</option>
-          <option value="running">Running</option>
-          <option value="info">Info</option>
-        </select>
-
-        <input
-          type="text"
-          placeholder="Search message, job name, or error…"
-          className="border p-2 rounded"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-
-        <input
-          type="date"
-          className="border p-2 rounded"
-          value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-        />
-
-        <input
-          type="date"
-          className="border p-2 rounded"
-          value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-        />
-
-        <button
-          onClick={loadLogs}
-          className="bg-blue-600 text-white rounded p-2 hover:bg-blue-700"
-        >
-          Refresh
-        </button>
-      </div>
-
-      {/* Loading */}
-      {loading && <p className="text-slate-500">Loading logs…</p>}
-
-      {/* Empty */}
-      {!loading && filtered.length === 0 && (
-        <p className="text-slate-600">No logs found.</p>
-      )}
-
-      {/* TABLE + PAGINATION */}
-      {!loading && filtered.length > 0 && (
-        <div className="space-y-4">
-          <div className="bg-white shadow rounded-xl overflow-hidden border">
-            <table className="min-w-full text-sm">
-              <thead className="bg-slate-100">
-                <tr>
-                  <th className="p-3 border">Date</th>
-                  <th className="p-3 border">Job</th>
-                  <th className="p-3 border">Status</th>
-                  <th className="p-3 border">Message</th>
-                  <th className="p-3 border">Error</th>
-                  <th className="p-3 border">Details</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {paginated.map((log) => (
-                  <tr key={log.id} className="border-b hover:bg-slate-50">
-                    <td className="p-3 border">
-                      {new Date(log.created_at).toLocaleString("en-NG", {
-                        timeZone: "Africa/Lagos",
-                      })}
-                    </td>
-
-                    <td className="p-3 border font-semibold">
-                      {log.job_name}
-                    </td>
-
-                    <td className="p-3 border">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor(
-                          log.status
-                        )}`}
-                      >
-                        {log.status}
-                      </span>
-                    </td>
-
-                    <td className="p-3 border">{log.message}</td>
-
-                    <td className="p-3 border text-red-600">
-                      {log.error || "—"}
-                    </td>
-
-                    <td className="p-3 border text-center">
-                      <button
-                        onClick={() => setSelectedLog(log)}
-                        className="text-blue-600 hover:underline text-xs"
-                      >
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination controls */}
-          <div className="flex items-center justify-between text-sm text-slate-600">
-            <span>
-              Page {page} of {totalPages}
-            </span>
-            <div className="flex gap-2">
-              <button
-                disabled={page === 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className={`px-3 py-1 rounded border ${
-                  page === 1
-                    ? "text-slate-400 border-slate-200"
-                    : "text-slate-700 border-slate-300 hover:bg-slate-100"
-                }`}
-              >
-                Previous
-              </button>
-              <button
-                disabled={page === totalPages}
-                onClick={() =>
-                  setPage((p) => Math.min(totalPages, p + 1))
-                }
-                className={`px-3 py-1 rounded border ${
-                  page === totalPages
-                    ? "text-slate-400 border-slate-200"
-                    : "text-slate-700 border-slate-300 hover:bg-slate-100"
-                }`}
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* VIEW DETAILS MODAL */}
-      {selectedLog && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-xl w-full space-y-4 border border-slate-200">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-800">
-                Log Details
-              </h2>
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="text-slate-500 hover:text-slate-800 text-sm"
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="space-y-2 text-sm">
-              <p>
-                <span className="font-semibold">ID:</span> {selectedLog.id}
-              </p>
-              <p>
-                <span className="font-semibold">Job:</span>{" "}
-                {selectedLog.job_name}
-              </p>
-              <p>
-                <span className="font-semibold">Status:</span>{" "}
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-bold ${statusColor(
-                    selectedLog.status
-                  )}`}
-                >
-                  {selectedLog.status}
-                </span>
-              </p>
-              <p>
-                <span className="font-semibold">Date:</span>{" "}
-                {new Date(selectedLog.created_at).toLocaleString("en-NG", {
-                  timeZone: "Africa/Lagos",
-                })}
-              </p>
-              <p>
-                <span className="font-semibold">Message:</span>{" "}
-                {selectedLog.message}
-              </p>
-              <p>
-                <span className="font-semibold">Error:</span>{" "}
-                {selectedLog.error || "—"}
-              </p>
-
-              {selectedLog.metadata && (
-                <div>
-                  <p className="font-semibold">Metadata:</p>
-                  <pre className="bg-slate-100 rounded p-2 text-xs overflow-auto">
-                    {JSON.stringify(selectedLog.metadata, null, 2)}
-                  </pre>
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="px-4 py-2 bg-slate-200 rounded-lg hover:bg-slate-300 text-sm"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

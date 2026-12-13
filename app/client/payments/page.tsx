@@ -12,7 +12,7 @@ export type ClientPayment = {
   status: string | null;
   reference: string | null;
   gateway: string | null;
-  purpose: string | null;       // ⭐ Correct field
+  purpose: string | null;
   created_at: string | null;
 };
 
@@ -73,7 +73,7 @@ export default function ClientPaymentsPage() {
         (p.reference ?? "").toLowerCase().includes(s) ||
         (p.status ?? "").toLowerCase().includes(s) ||
         (p.gateway ?? "").toLowerCase().includes(s) ||
-        (p.purpose ?? "").toLowerCase().includes(s);   // ⭐ Correct search field
+        (p.purpose ?? "").toLowerCase().includes(s);
 
       const matchesStatus =
         statusFilter === "ALL" ||
@@ -139,189 +139,258 @@ export default function ClientPaymentsPage() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-8">
-      {/* Title */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        My Payments
-      </h1>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="p-5 rounded-xl shadow-md bg-gradient-to-br from-blue-500 to-blue-700 text-white">
-          <p className="text-sm opacity-80">Total Records</p>
-          <p className="text-3xl font-bold">{processed.length}</p>
-        </div>
-
-        <div className="p-5 rounded-xl shadow-md bg-gradient-to-br from-green-500 to-emerald-700 text-white">
-          <p className="text-sm opacity-80">Total Amount</p>
-          <p className="text-3xl font-bold">
-            ₦{totalAmount().toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      {/* Filters Section */}
-      <div className="p-6 bg-white rounded-xl shadow-md border border-slate-200 space-y-6">
-        <input
-          type="text"
-          placeholder="🔍 Search by reference, status, gateway, or purpose..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400"
-        />
-
-        {/* Date + Amount Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <label className="text-xs font-semibold text-slate-600">Date From</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg shadow-sm"
-            />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Client Billing
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              My <span className="text-[#2563EB]">Payments</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Review payment transactions, filter by reference or amount, and inspect receipt details.
+            </p>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-slate-600">Date To</label>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg shadow-sm"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-600">Min Amount</label>
-            <input
-              type="number"
-              value={minAmount}
-              onChange={(e) => setMinAmount(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg shadow-sm"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-600">Max Amount</label>
-            <input
-              type="number"
-              value={maxAmount}
-              onChange={(e) => setMaxAmount(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg shadow-sm"
-            />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Matching Records:</span>
+            <span>{processed.length}</span>
           </div>
         </div>
 
-        {/* Status Filter */}
-        <div>
-          <label className="text-xs font-semibold text-slate-600">Status</label>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full px-3 py-2 border rounded-lg shadow-sm"
-          >
-            <option value="ALL">All Status</option>
-            {uniqueStatuses.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="bg-white p-6 rounded-2xl shadow-2xs border border-slate-200">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Total Records
+            </p>
+            <p className="text-3xl font-extrabold text-[#0A1628] mt-1.5 m-0">
+              {processed.length}
+            </p>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl shadow-2xs border border-slate-200">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+              Total Amount
+            </p>
+            <p className="text-3xl font-extrabold text-[#2563EB] mt-1.5 m-0">
+              ₦{totalAmount().toLocaleString()}
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Table */}
-      {loading && <p className="text-slate-500">Loading payments…</p>}
-      {!loading && processed.length === 0 && <EmptyState />}
+        {/* Filters Section */}
+        <div className="p-5 sm:p-6 bg-white rounded-2xl shadow-2xs border border-slate-200 space-y-5">
+          <input
+            type="text"
+            placeholder="Search by reference, status, gateway, or purpose..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
 
-      {!loading && processed.length > 0 && (
-        <div className="overflow-x-auto bg-white border rounded-xl shadow-md">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gradient-to-r from-purple-200 to-blue-200 text-slate-700">
-              <tr>
-                <th
-                  className="px-4 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("created_at")}
-                >
-                  Date{getSortIcon("created_at")}
-                </th>
-                <th
-                  className="px-4 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("amount")}
-                >
-                  Amount{getSortIcon("amount")}
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">Reference</th>
-                <th className="px-4 py-3 text-left font-semibold">Status</th>
-                <th className="px-4 py-3 text-left font-semibold">Actions</th>
-              </tr>
-            </thead>
+          {/* Date + Amount Filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Date From
+              </label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
 
-            <tbody>
-              {paginated.map((p) => (
-                <tr key={p.id} className="border-t hover:bg-slate-50 transition">
-                  <td className="px-4 py-3">
-                    {p.created_at
-                      ? new Date(p.created_at).toLocaleString()
-                      : "—"}
-                  </td>
-                  <td className="px-4 py-3 font-semibold text-emerald-700">
-                    ₦{Number(p.amount).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 font-mono break-all">{p.reference}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
-                        (p.status || "").toLowerCase() === "success"
-                          ? "bg-green-200 text-green-800"
-                          : "bg-red-200 text-red-800"
-                      }`}
-                    >
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => setSelected(p)}
-                      className="text-blue-600 font-semibold hover:underline"
-                    >
-                      View
-                    </button>
-                  </td>
-                </tr>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Date To
+              </label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Min Amount
+              </label>
+              <input
+                type="number"
+                placeholder="0"
+                value={minAmount}
+                onChange={(e) => {
+                  setMinAmount(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Max Amount
+              </label>
+              <input
+                type="number"
+                placeholder="Any"
+                value={maxAmount}
+                onChange={(e) => {
+                  setMaxAmount(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+          </div>
+
+          {/* Status Filter */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Status
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            >
+              <option value="ALL">All Status</option>
+              {uniqueStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
-            </tbody>
-          </table>
+            </select>
+          </div>
         </div>
-      )}
 
-      {/* Pagination */}
-      {processed.length > pageSize && (
-        <div className="flex justify-between items-center mt-6">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setPage(currentPage - 1)}
-            className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50"
-          >
-            Previous
-          </button>
+        {/* Table */}
+        {loading && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading payments…
+          </div>
+        )}
+        {!loading && processed.length === 0 && <EmptyState />}
 
-          <span className="text-sm font-semibold">
-            Page {currentPage} of {totalPages}
-          </span>
+        {!loading && processed.length > 0 && (
+          <div className="overflow-x-auto bg-white border border-slate-200 rounded-2xl shadow-2xs">
+            <table className="min-w-full text-sm text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("created_at")}
+                  >
+                    Date{getSortIcon("created_at")}
+                  </th>
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("amount")}
+                  >
+                    Amount{getSortIcon("amount")}
+                  </th>
+                  <th className="px-4 py-3.5 font-bold">Reference</th>
+                  <th className="px-4 py-3.5 font-bold">Status</th>
+                  <th className="px-4 py-3.5 font-bold">Actions</th>
+                </tr>
+              </thead>
 
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => setPage(currentPage + 1)}
-            className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
-      )}
+              <tbody className="divide-y divide-slate-200">
+                {paginated.map((p) => {
+                  const isSuccess = (p.status || "").toLowerCase() === "success";
+                  return (
+                    <tr
+                      key={p.id}
+                      className="hover:bg-slate-50/80 transition"
+                    >
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                        {p.created_at
+                          ? new Date(p.created_at).toLocaleString()
+                          : "—"}
+                      </td>
+                      <td className="px-4 py-3.5 font-extrabold text-[#0A1628] whitespace-nowrap">
+                        ₦{Number(p.amount).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-xs text-slate-800 break-all">
+                        {p.reference}
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${
+                            isSuccess
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-red-50 text-red-700 border-red-200"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(p)}
+                          className="px-3.5 py-1.5 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold transition"
+                        >
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      <PaymentModal payment={selected} onClose={() => setSelected(null)} />
+        {/* Pagination */}
+        {processed.length > pageSize && (
+          <div className="flex justify-between items-center pt-2">
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setPage(currentPage - 1)}
+              className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+            >
+              Previous
+            </button>
+
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() => setPage(currentPage + 1)}
+              className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+            >
+              Next
+            </button>
+          </div>
+        )}
+
+        <PaymentModal payment={selected} onClose={() => setSelected(null)} />
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Navbar from "@/components/Navbar"; // ⭐ Replaced PublicNavbar
+import Navbar from "@/components/Navbar";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export default function ClientLogin() {
@@ -49,42 +49,49 @@ export default function ClientLogin() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-gray-900">
-
-      {/* ⭐ HOMEPAGE NAVBAR */}
+    <div className="min-h-screen flex flex-col bg-slate-50 text-[#0A1628]">
+      {/* HOMEPAGE NAVBAR */}
       <Navbar />
 
-      {/* ⭐ HERO SECTION */}
-      <div className="relative w-full h-64 bg-gradient-to-r from-teal-600 via-emerald-600 to-green-600 flex items-center justify-center mt-16">
-        <div className="absolute inset-0 backdrop-blur-sm opacity-40"></div>
-
-        <h1 className="relative text-4xl md:text-5xl font-extrabold text-white drop-shadow-lg">
-          Client Portal Login
-        </h1>
+      {/* HERO SECTION */}
+      <div className="w-full bg-white border-b border-slate-200 mt-16 py-10 px-4">
+        <div className="max-w-4xl mx-auto text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Client Portal
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            Client Portal <span className="text-[#2563EB]">Login</span>
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto m-0">
+            Sign in to access your licenses, workstation activations, billing, and invoices.
+          </p>
+        </div>
       </div>
 
-      {/* ⭐ LOGIN CARD */}
-      <main className="flex-grow flex items-start justify-center px-4 py-16">
-        <div className="w-full max-w-md bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl shadow-2xl rounded-2xl p-8 border border-slate-200 dark:border-gray-700">
-
-          <h2 className="text-2xl font-bold text-center text-slate-800 dark:text-white mb-6">
+      {/* LOGIN CARD */}
+      <main className="flex-grow flex items-start justify-center px-4 py-12 sm:py-16">
+        <div className="w-full max-w-md bg-white shadow-2xs rounded-3xl p-6 sm:p-8 border border-slate-200">
+          <h2 className="text-2xl font-extrabold text-center text-[#0A1628] mb-6 m-0">
             Welcome Back
           </h2>
 
           {errorMsg && (
-            <p className="text-red-600 text-sm text-center mb-4">{errorMsg}</p>
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold text-center p-3.5 rounded-xl mb-4">
+              {errorMsg}
+            </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-5">
-
             {/* EMAIL */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-gray-200 mb-1">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                 Email
               </label>
               <input
                 type="email"
-                className="w-full px-4 py-3 border rounded-lg shadow-sm dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-teal-500"
+                placeholder="you@company.com"
+                className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -92,13 +99,14 @@ export default function ClientLogin() {
             </div>
 
             {/* PASSWORD */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-gray-200 mb-1">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                 Password
               </label>
               <input
                 type="password"
-                className="w-full px-4 py-3 border rounded-lg shadow-sm dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-teal-500"
+                placeholder="Enter your password"
+                className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -110,9 +118,9 @@ export default function ClientLogin() {
               <button
                 type="button"
                 onClick={() => router.push("/auth/client/forgot-password")}
-                className="text-sm text-teal-600 dark:text-teal-300 hover:underline"
+                className="text-xs font-bold text-[#2563EB] hover:underline"
               >
-                Forgot password
+                Forgot password?
               </button>
             </div>
 
@@ -120,10 +128,10 @@ export default function ClientLogin() {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-3 text-lg font-bold rounded-lg shadow-lg transition ${
+              className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
                 loading
-                  ? "bg-gray-400 cursor-not-allowed text-white"
-                  : "bg-teal-600 hover:bg-teal-700 text-white"
+                  ? "bg-slate-400 cursor-not-allowed text-white"
+                  : "bg-[#0A1628] hover:bg-slate-800 text-white"
               }`}
             >
               {loading ? "Logging in..." : "Login"}
@@ -131,12 +139,12 @@ export default function ClientLogin() {
           </form>
 
           {/* SIGNUP LINK */}
-          <p className="text-center text-sm text-slate-600 dark:text-gray-300 mt-4">
+          <p className="text-center text-xs text-slate-600 mt-6 m-0">
             Don’t have an account?{" "}
             <button
               type="button"
               onClick={() => router.push("/auth/client/signup")}
-              className="text-teal-600 dark:text-teal-300 hover:underline"
+              className="font-bold text-[#2563EB] hover:underline"
             >
               Create one
             </button>

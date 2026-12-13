@@ -179,254 +179,335 @@ export default function AdminLicenseTransfersPage() {
   const processed = sortRequests(filterRequests(requests));
 
   return (
-    <div className="max-w-7xl mx-auto p-6 space-y-10">
-      {/* PAGE TITLE */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm">
-        Admin — License-Transfers
-      </h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="max-w-7xl mx-auto p-6 sm:p-8 space-y-6">
+        {/* PAGE HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Administration
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              Admin —{" "}
+              <span className="text-[#2563EB]">License Transfers</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Review workstation transfer requests, issue replacement license keys, or reject requests.
+            </p>
+          </div>
 
-      {/* SEARCH + FILTERS */}
-      <div className="flex flex-wrap gap-4 items-center bg-white p-4 rounded-xl shadow border">
-        <input
-          type="text"
-          placeholder="Search by company, email, product..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="px-4 py-2 border rounded-lg w-72"
-        />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Requests:</span>
+            <span>{processed.length}</span>
+          </div>
+        </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-          className="px-4 py-2 border rounded-lg"
-        >
-          <option value="ALL">All Status</option>
-          <option value="PENDING">Pending</option>
-          <option value="APPROVED">Approved</option>
-          <option value="REJECTED">Rejected</option>
-        </select>
-      </div>
+        {/* SEARCH + FILTERS */}
+        <div className="flex flex-wrap gap-3.5 items-center bg-white p-4 sm:p-5 rounded-2xl shadow-2xs border border-slate-200">
+          <input
+            type="text"
+            placeholder="Search by company, email, product..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl w-72 max-w-full focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
 
-      {/* TABLE */}
-      <div className="overflow-x-auto bg-white rounded-xl shadow-xl border border-slate-200">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gradient-to-r from-purple-200 to-blue-200 text-slate-700">
-            <tr>
-              <th className="px-4 py-3 text-left font-semibold">Product</th>
-              <th className="px-4 py-3 text-left font-semibold">User Email</th>
-              <th className="px-4 py-3 text-left font-semibold">Status</th>
-              <th className="px-4 py-3 text-left font-semibold">Requested</th>
-              <th className="px-4 py-3 text-left font-semibold">Action</th>
-            </tr>
-          </thead>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          >
+            <option value="ALL">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
 
-          <tbody>
-            {Object.entries(groupByCompany(processed)).map(
-              ([company, companyItems]) => (
-                <Fragment key={`company-${company}`}>
-                  {/* COMPANY HEADER */}
-                  <tr
-                    className="bg-slate-300 cursor-pointer"
-                    onClick={() =>
-                      setCompanyOpen((prev) => ({
-                        ...prev,
-                        [company]: !prev[company],
-                      }))
-                    }
-                  >
-                    <td colSpan={5} className="px-4 py-2 font-bold text-slate-800">
-                      {company} {companyOpen[company] ? "▼" : "▶"}
-                    </td>
-                  </tr>
+          <select
+            value={sortField}
+            onChange={(e) => setSortField(e.target.value as SortableField)}
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          >
+            <option value="requestedAt">Sort: Requested Date</option>
+            <option value="companyName">Sort: Company</option>
+            <option value="productName">Sort: Product</option>
+            <option value="status">Sort: Status</option>
+          </select>
 
-                  {/* COMPANY CONTENT */}
-                  {companyOpen[company] &&
-                    Object.entries(groupByDate(companyItems)).map(
-                      ([date, dateItems]) => (
-                        <Fragment key={`date-${company}-${date}`}>
-                          {/* DATE HEADER */}
-                          <tr
-                            className="bg-blue-100 cursor-pointer"
-                            onClick={() =>
-                              setDateOpen((prev) => ({
-                                ...prev,
-                                [`${company}-${date}`]:
-                                  !prev[`${company}-${date}`],
-                              }))
-                            }
-                          >
-                            <td
-                              colSpan={5}
-                              className="px-4 py-2 font-semibold text-blue-800"
-                            >
-                              {date === "Unknown Date"
-                                ? "Unknown Date"
-                                : new Date(date).toLocaleDateString()}{" "}
-                              {dateOpen[`${company}-${date}`] ? "▼" : "▶"}
-                            </td>
-                          </tr>
+          <button
+            type="button"
+            onClick={() =>
+              setSortDirection((d) => (d === "asc" ? "desc" : "asc"))
+            }
+            className="px-4 py-2.5 text-xs font-bold border border-slate-300 bg-slate-50 text-[#0A1628] rounded-full hover:bg-slate-100 transition"
+          >
+            {sortDirection === "asc" ? "Ascending ↑" : "Descending ↓"}
+          </button>
+        </div>
 
-                          {/* DATE CONTENT */}
-                          {dateOpen[`${company}-${date}`] &&
-                            dateItems.map((req) => (
+        {msg && (
+          <div className="p-4 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-semibold">
+            {msg}
+          </div>
+        )}
+
+        {error && !selected && (
+          <div className="p-4 rounded-2xl bg-red-50 text-red-700 border border-red-200 text-sm font-semibold">
+            {error}
+          </div>
+        )}
+
+        {/* TABLE */}
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading transfer requests…
+          </div>
+        ) : (
+          <div className="overflow-x-auto bg-white rounded-2xl shadow-2xs border border-slate-200">
+            <table className="min-w-full text-sm text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                  <th className="px-4 py-3.5 font-bold">Product</th>
+                  <th className="px-4 py-3.5 font-bold">User Email</th>
+                  <th className="px-4 py-3.5 font-bold">Status</th>
+                  <th className="px-4 py-3.5 font-bold">Requested</th>
+                  <th className="px-4 py-3.5 font-bold">Action</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-200">
+                {Object.entries(groupByCompany(processed)).map(
+                  ([company, companyItems]) => (
+                    <Fragment key={`company-${company}`}>
+                      {/* COMPANY HEADER */}
+                      <tr
+                        className="bg-slate-100/90 hover:bg-slate-200/70 cursor-pointer transition"
+                        onClick={() =>
+                          setCompanyOpen((prev) => ({
+                            ...prev,
+                            [company]: !prev[company],
+                          }))
+                        }
+                      >
+                        <td
+                          colSpan={5}
+                          className="px-4 py-2.5 font-bold text-[#0A1628] text-xs uppercase tracking-wider"
+                        >
+                          {company}{" "}
+                          <span className="text-[#2563EB] ml-1">
+                            ({companyItems.length})
+                          </span>{" "}
+                          <span className="float-right">
+                            {companyOpen[company] ? "▼" : "▶"}
+                          </span>
+                        </td>
+                      </tr>
+
+                      {/* COMPANY CONTENT */}
+                      {companyOpen[company] &&
+                        Object.entries(groupByDate(companyItems)).map(
+                          ([date, dateItems]) => (
+                            <Fragment key={`date-${company}-${date}`}>
+                              {/* DATE HEADER */}
                               <tr
-                                key={req.id}
-                                className={`border-t hover:bg-slate-50 transition ${
-                                  req.status === "APPROVED"
-                                    ? "bg-green-50"
-                                    : req.status === "PENDING"
-                                    ? "bg-yellow-50"
-                                    : "bg-red-50"
-                                }`}
+                                className="bg-blue-50/60 hover:bg-blue-50 cursor-pointer transition"
+                                onClick={() =>
+                                  setDateOpen((prev) => ({
+                                    ...prev,
+                                    [`${company}-${date}`]:
+                                      !prev[`${company}-${date}`],
+                                  }))
+                                }
                               >
-                                <td className="px-4 py-3">
-                                  {req.productName ?? "—"}
-                                </td>
-                                <td className="px-4 py-3">
-                                  {req.userEmail ?? "—"}
-                                </td>
-
-                                <td className="px-4 py-3 font-bold">
-                                  <span
-                                    className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                      req.status === "APPROVED"
-                                        ? "bg-green-200 text-green-800"
-                                        : req.status === "PENDING"
-                                        ? "bg-yellow-200 text-yellow-800"
-                                        : "bg-red-200 text-red-800"
-                                    }`}
-                                  >
-                                    {req.status}
+                                <td
+                                  colSpan={5}
+                                  className="px-6 py-2 font-semibold text-xs text-[#2563EB]"
+                                >
+                                  {date === "Unknown Date"
+                                    ? "Unknown Date"
+                                    : new Date(date).toLocaleDateString()}{" "}
+                                  <span className="float-right">
+                                    {dateOpen[`${company}-${date}`]
+                                      ? "▼"
+                                      : "▶"}
                                   </span>
                                 </td>
-
-                                <td className="px-4 py-3">
-                                  {req.requestedAt
-                                    ? new Date(
-                                        req.requestedAt
-                                      ).toLocaleString()
-                                    : "—"}
-                                </td>
-
-                                <td className="px-4 py-3">
-                                  <button
-                                    onClick={() => setSelected(req)}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700"
-                                  >
-                                    Review
-                                  </button>
-                                </td>
                               </tr>
-                            ))}
-                        </Fragment>
-                      )
-                    )}
-                </Fragment>
-              )
-            )}
-          </tbody>
-        </table>
-      </div>
 
-      {/* DETAILS MODAL */}
-      {selected && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full space-y-6 border border-slate-300">
-            <h2 className="text-2xl font-bold text-slate-800">
-              Review Transfer Request
-            </h2>
+                              {/* DATE CONTENT */}
+                              {dateOpen[`${company}-${date}`] &&
+                                dateItems.map((req) => (
+                                  <tr
+                                    key={req.id}
+                                    className="hover:bg-slate-50/80 transition"
+                                  >
+                                    <td className="px-4 py-3.5 font-semibold text-[#0A1628]">
+                                      {req.productName ?? "—"}
+                                    </td>
+                                    <td className="px-4 py-3.5 text-slate-700">
+                                      {req.userEmail ?? "—"}
+                                    </td>
 
-            <div className="space-y-2">
-              <p>
-                <strong>Product:</strong> {selected.productName}
-              </p>
-              <p>
-                <strong>User Email:</strong> {selected.userEmail}
-              </p>
-              <p>
-                <strong>Company:</strong> {selected.companyName}
-              </p>
-              <p>
-                <strong>Old License Key:</strong>{" "}
-                <span className="font-mono">{selected.licenseKey}</span>
-              </p>
-              <p>
-                <strong>New Request-Key:</strong>{" "}
-                <span className="font-mono">{selected.requestKey}</span>
-              </p>
-              <p>
-                <strong>Status:</strong> {selected.status}
-              </p>
-              <p>
-                <strong>Requested At:</strong> {selected.requestedAt}
-              </p>
-            </div>
+                                    <td className="px-4 py-3.5 whitespace-nowrap">
+                                      <span
+                                        className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${
+                                          req.status === "APPROVED"
+                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                            : req.status === "PENDING"
+                                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                                            : "bg-red-50 text-red-700 border-red-200"
+                                        }`}
+                                      >
+                                        {req.status}
+                                      </span>
+                                    </td>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">
-                New License Key (paste from generator)
-              </label>
-              <textarea
-                className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-green-400 font-mono"
-                rows={3}
-                value={newLicenseKey}
-                onChange={(e) => setNewLicenseKey(e.target.value)}
-                placeholder="Paste new license key here..."
-              />
-            </div>
+                                    <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                                      {req.requestedAt
+                                        ? new Date(
+                                            req.requestedAt
+                                          ).toLocaleString()
+                                        : "—"}
+                                    </td>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-700">
-                Admin Notes
-              </label>
-              <textarea
-                className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-                rows={3}
-                value={adminNotes}
-                onChange={(e) => setAdminNotes(e.target.value)}
-                placeholder="Add notes for this request..."
-              />
-            </div>
+                                    <td className="px-4 py-3.5 whitespace-nowrap">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setError("");
+                                          setMsg("");
+                                          setSelected(req);
+                                        }}
+                                        className="px-4 py-1.5 bg-[#0A1628] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-slate-800 transition"
+                                      >
+                                        Review
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))}
+                            </Fragment>
+                          )
+                        )}
+                    </Fragment>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-            {error && (
-              <p className="text-red-600 font-semibold bg-red-50 p-3 rounded-lg border border-red-200">
-                {error}
-              </p>
-            )}
+        {/* DETAILS MODAL */}
+        {selected && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-2xl w-full space-y-5 border border-slate-200">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+                Transfer Action
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#0A1628] m-0">
+                Review Transfer Request
+              </h2>
 
-            {msg && (
-              <p className="text-green-700 font-semibold bg-green-50 p-3 rounded-lg border border-green-200">
-                {msg}
-              </p>
-            )}
+              <div className="space-y-2 text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Product:</strong>{" "}
+                  {selected.productName}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">User Email:</strong>{" "}
+                  {selected.userEmail}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Company:</strong>{" "}
+                  {selected.companyName}
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">Old License Key:</strong>{" "}
+                  <span className="font-mono">{selected.licenseKey}</span>
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">New Request-Key:</strong>{" "}
+                  <span className="font-mono">{selected.requestKey}</span>
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Status:</strong>{" "}
+                  {selected.status}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Requested At:</strong>{" "}
+                  {selected.requestedAt}
+                </p>
+              </div>
 
-            <div className="flex justify-between pt-4">
-              <button
-                onClick={() => setSelected(null)}
-                className="px-5 py-3 bg-slate-300 rounded-lg hover:bg-slate-400"
-              >
-                Close
-              </button>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  New License Key (paste from generator)
+                </label>
+                <textarea
+                  className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] font-mono"
+                  rows={3}
+                  value={newLicenseKey}
+                  onChange={(e) => setNewLicenseKey(e.target.value)}
+                  placeholder="Paste new license key here..."
+                />
+              </div>
 
-              <div className="flex gap-3">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Admin Notes
+                </label>
+                <textarea
+                  className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  rows={3}
+                  value={adminNotes}
+                  onChange={(e) => setAdminNotes(e.target.value)}
+                  placeholder="Add notes for this request..."
+                />
+              </div>
+
+              {error && (
+                <p className="text-red-700 text-sm font-semibold bg-red-50 p-3.5 rounded-xl border border-red-200 m-0">
+                  {error}
+                </p>
+              )}
+
+              {msg && (
+                <p className="text-emerald-800 text-sm font-semibold bg-emerald-50 p-3.5 rounded-xl border border-emerald-200 m-0">
+                  {msg}
+                </p>
+              )}
+
+              <div className="flex flex-wrap justify-between gap-3 pt-2">
                 <button
-                  onClick={rejectRequest}
-                  className="px-5 py-3 bg-red-600 text-white rounded-lg shadow hover:bg-red-700"
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="px-5 py-2.5 border border-slate-300 bg-white text-[#0A1628] text-xs font-bold rounded-full hover:bg-slate-100 transition"
                 >
-                  Reject
+                  Close
                 </button>
 
-                <button
-                  onClick={approveRequest}
-                  className="px-5 py-3 bg-green-600 text-white rounded-lg shadow hover:bg-green-700"
-                >
-                  Approve
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={rejectRequest}
+                    className="px-5 py-2.5 bg-red-600 text-white text-xs font-bold rounded-full shadow-2xs hover:bg-red-700 transition"
+                  >
+                    Reject
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={approveRequest}
+                    className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition"
+                  >
+                    Approve
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

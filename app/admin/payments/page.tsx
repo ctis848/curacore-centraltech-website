@@ -23,7 +23,7 @@ export type PaymentRow = {
   created_at: string | null;
   admin_notes?: string | null;
 
-  // ⭐ NEW FIELDS FOR BUY PAGE + LICENSE LOGIC
+  // NEW FIELDS FOR BUY PAGE + LICENSE LOGIC
   clientId?: string | null;
   clientCompanyName?: string | null;
   paymentType?: string | null; // e.g. NEW_LICENSE_PURCHASE, ANNUAL_RENEWAL, ADDITIONAL_LICENSE
@@ -258,7 +258,7 @@ export default function AdminPaymentsPage() {
     return processed.reduce((sum, p) => sum + Number(p.amount || 0), 0);
   }
 
-  // ⭐ LICENSE + CLIENT METRICS (from payments metadata)
+  // LICENSE + CLIENT METRICS (from payments metadata)
   const licenseMetrics = useMemo(() => {
     const successful = processed.filter(
       (p) => (p.status || "").toLowerCase() === "success"
@@ -275,9 +275,7 @@ export default function AdminPaymentsPage() {
     }, 0);
 
     const clientIds = new Set(
-      successful
-        .map((p) => p.clientId)
-        .filter((id): id is string => !!id)
+      successful.map((p) => p.clientId).filter((id): id is string => !!id)
     );
 
     const newClientIds = new Set(
@@ -366,344 +364,388 @@ export default function AdminPaymentsPage() {
   }
 
   return (
-    <div className="p-6 space-y-8 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Billing &amp; Settlements
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              Payments <span className="text-[#2563EB]">Ledger</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Track license purchases, renewals, payment channels, invoices, and transaction timelines.
+            </p>
+          </div>
 
-      {/* Title */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Payments
-      </h1>
-
-      {/* Existing analytics (count + amount) */}
-      <Analytics totalCount={processed.length} totalAmount={totalAmount()} />
-
-      {/* ⭐ NEW LICENSE + CLIENT SUMMARY BAR */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
-        <div className="bg-white border rounded-xl p-4 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500 uppercase">
-            Total Licenses (from successful payments)
-          </p>
-          <p className="mt-2 text-2xl font-extrabold text-emerald-700">
-            {licenseMetrics.totalLicensesFromPayments.toLocaleString()}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Sum of licenseCount / quantity on successful payments
-          </p>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Filtered Records:</span>
+            <span>{processed.length}</span>
+          </div>
         </div>
 
-        <div className="bg-white border rounded-xl p-4 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500 uppercase">
-            Clients (New / Total)
-          </p>
-          <p className="mt-2 text-2xl font-extrabold text-slate-800">
-            {licenseMetrics.totalNewClients}{" "}
-            <span className="text-sm text-slate-500">
-              / {licenseMetrics.totalClients}
-            </span>
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Based on clientId + isNewClient from payments
-          </p>
+        {/* Existing analytics (count + amount) */}
+        <Analytics totalCount={processed.length} totalAmount={totalAmount()} />
+
+        {/* LICENSE + CLIENT SUMMARY BAR */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs hover:border-blue-300 transition">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
+                Total Licenses (successful payments)
+              </p>
+              <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Licenses
+              </span>
+            </div>
+            <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0A1628] m-0">
+              {licenseMetrics.totalLicensesFromPayments.toLocaleString()}
+            </p>
+            <p className="text-xs text-slate-500 mt-1.5 m-0">
+              Sum of licenseCount / quantity on successful payments
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs hover:border-blue-300 transition">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
+                Clients (New / Total)
+              </p>
+              <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200">
+                Clients
+              </span>
+            </div>
+            <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0A1628] m-0">
+              {licenseMetrics.totalNewClients}{" "}
+              <span className="text-sm font-semibold text-slate-500">
+                / {licenseMetrics.totalClients}
+              </span>
+            </p>
+            <p className="text-xs text-slate-500 mt-1.5 m-0">
+              Based on clientId + isNewClient from payments
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs hover:border-blue-300 transition">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
+                Buy vs Renewal Payments
+              </p>
+              <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0A1628] border border-slate-200">
+                Mix
+              </span>
+            </div>
+            <p className="mt-3 text-lg font-extrabold text-[#0A1628] m-0">
+              Buy:{" "}
+              <span className="text-[#2563EB]">
+                {licenseMetrics.totalBuyPayments}
+              </span>{" "}
+              &middot; Renewal:{" "}
+              <span className="text-[#0A1628]">
+                {licenseMetrics.totalRenewalPayments}
+              </span>
+            </p>
+            <p className="text-xs text-slate-500 mt-1.5 m-0">
+              Classified via paymentType (NEW_LICENSE_PURCHASE / ANNUAL_RENEWAL)
+            </p>
+          </div>
         </div>
 
-        <div className="bg-white border rounded-xl p-4 shadow-sm">
-          <p className="text-xs font-semibold text-slate-500 uppercase">
-            Buy vs Renewal Payments
-          </p>
-          <p className="mt-2 text-lg font-bold text-slate-800">
-            Buy:{" "}
-            <span className="text-emerald-700">
-              {licenseMetrics.totalBuyPayments}
-            </span>{" "}
-            · Renewal:{" "}
-            <span className="text-indigo-700">
-              {licenseMetrics.totalRenewalPayments}
-            </span>
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Classified via paymentType (NEW_LICENSE_PURCHASE / ANNUAL_RENEWAL)
-          </p>
-        </div>
-      </div>
+        {/* SEARCH & FILTER TRIGGER */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-wrap gap-3 items-center">
+          <input
+            type="text"
+            placeholder="Search by ID, email, reference, invoice, client, type..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl flex-1 min-w-[220px] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
 
-      <div className="flex flex-wrap gap-3 mb-4 items-center mt-4">
-        <input
-          type="text"
-          placeholder="Search by ID, email, reference, invoice, client, type..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="px-4 py-3 border rounded-lg shadow-sm flex-1 min-w-[220px] focus:ring-2 focus:ring-purple-400"
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="px-5 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-slate-800 transition"
+          >
+            Filters
+          </button>
+        </div>
+
+        <ExportBar payments={processed} />
+
+        {loading && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading payments…
+          </div>
+        )}
+
+        {!loading && processed.length === 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-500 shadow-2xs">
+            No payments found.
+          </div>
+        )}
+
+        {!loading && processed.length > 0 && (
+          <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-2xs">
+            <table className="min-w-full text-sm text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("created_at")}
+                  >
+                    Created{getSortIcon("created_at")}
+                  </th>
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("amount")}
+                  >
+                    Amount{getSortIcon("amount")}
+                  </th>
+                  <th className="px-4 py-3.5 font-bold">Email</th>
+                  <th className="px-4 py-3.5 font-bold">Client</th>
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("reference")}
+                  >
+                    Reference{getSortIcon("reference")}
+                  </th>
+                  <th className="px-4 py-3.5 font-bold">Status</th>
+                  <th className="px-4 py-3.5 font-bold">Gateway</th>
+                  <th className="px-4 py-3.5 font-bold">Channel</th>
+                  <th className="px-4 py-3.5 font-bold">Type</th>
+                  <th className="px-4 py-3.5 font-bold">Licenses</th>
+                  <th className="px-4 py-3.5 font-bold">Invoice</th>
+                  <th className="px-4 py-3.5 font-bold">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-200">
+                {paginated.map((p) => {
+                  const licenseCountDisplay =
+                    (p.licenseCount ?? null) !== null
+                      ? p.licenseCount
+                      : p.quantity ?? null;
+
+                  const statusLower = (p.status || "").toLowerCase();
+
+                  return (
+                    <tr
+                      key={p.id}
+                      className="hover:bg-slate-50/80 transition"
+                    >
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                        {p.created_at
+                          ? new Date(p.created_at).toLocaleString()
+                          : "—"}
+                      </td>
+
+                      <td className="px-4 py-3.5 font-extrabold text-[#0A1628] whitespace-nowrap">
+                        ₦{Number(p.amount).toLocaleString()}
+                      </td>
+
+                      <td className="px-4 py-3.5 text-slate-700">
+                        {p.email || (
+                          <span className="text-slate-400 italic">No email</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        {p.clientCompanyName ? (
+                          <span className="font-bold text-[#0A1628]">
+                            {p.clientCompanyName}
+                          </span>
+                        ) : p.clientId ? (
+                          <span className="font-mono text-xs text-slate-500">
+                            {p.clientId}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">
+                            No client
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 font-mono text-xs text-slate-800 break-all">
+                        {p.reference || "—"}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${
+                            statusLower === "success"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : statusLower === "failed"
+                              ? "bg-red-50 text-red-700 border-red-200"
+                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          }`}
+                        >
+                          {p.status || "UNKNOWN"}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                          {p.gateway || "—"}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                          {p.channel || "—"}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {p.paymentType ? (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200">
+                            {p.paymentType}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {licenseCountDisplay != null ? (
+                          <span className="text-xs font-bold text-[#0A1628]">
+                            {licenseCountDisplay}{" "}
+                            {p.plan && (
+                              <span className="text-slate-500 font-medium">
+                                ({p.plan})
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">—</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {p.invoice_id ? (
+                          <span className="font-mono text-xs text-slate-700">
+                            {p.invoice_id}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">
+                            No invoice
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 space-x-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPayment(p);
+                            setViewOpen(true);
+                          }}
+                          className="text-xs font-bold text-[#2563EB] hover:underline"
+                        >
+                          View
+                        </button>
+
+                        {p.userid && (
+                          <button
+                            type="button"
+                            onClick={() => openUserDrawer(p.userid)}
+                            className="text-xs font-bold text-[#0A1628] hover:underline"
+                          >
+                            User
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => openTimeline(p.id)}
+                          className="text-xs font-bold text-[#2563EB] hover:underline"
+                        >
+                          Timeline
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Pagination */}
+        <div className="flex justify-between items-center pt-2">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Previous
+          </button>
+
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Next
+          </button>
+        </div>
+
+        {/* Modals & Drawers */}
+        <ViewPaymentModal
+          open={viewOpen}
+          payment={selectedPayment}
+          onClose={() => setViewOpen(false)}
+          onSaveNotes={saveAdminNotes}
         />
 
-        <button
-          onClick={() => setFiltersOpen(true)}
-          className="px-5 py-3 bg-gradient-to-r from-slate-800 to-slate-900 text-white rounded-lg shadow hover:brightness-110"
-        >
-          Filters
-        </button>
+        <UserDrawer
+          open={userDrawerOpen}
+          user={userDetails}
+          onClose={() => setUserDrawerOpen(false)}
+        />
+
+        <TimelineDrawer
+          open={timelineOpen}
+          events={timelineEvents}
+          onClose={() => setTimelineOpen(false)}
+        />
+
+        <FiltersSidebar
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          gatewayFilter={gatewayFilter}
+          setGatewayFilter={setGatewayFilter}
+          channelFilter={channelFilter}
+          setChannelFilter={setChannelFilter}
+          uniqueStatuses={uniqueStatuses}
+          uniqueGateways={uniqueGateways}
+          uniqueChannels={uniqueChannels}
+          dateFrom={dateFrom}
+          setDateFrom={setDateFrom}
+          dateTo={dateTo}
+          setDateTo={setDateTo}
+          minAmount={minAmount}
+          setMinAmount={setMinAmount}
+          maxAmount={maxAmount}
+          setMaxAmount={setMaxAmount}
+          setPresetDays={setPresetDays}
+          setPresetThisMonth={setPresetThisMonth}
+          setPresetThisYear={setPresetThisYear}
+        />
       </div>
-
-      <ExportBar payments={processed} />
-
-      {loading && <p className="text-slate-500">Loading payments…</p>}
-
-      {!loading && processed.length === 0 && (
-        <p className="text-slate-500">No payments found.</p>
-      )}
-
-      {!loading && processed.length > 0 && (
-        <div className="overflow-x-auto border rounded-xl bg-white shadow-lg">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gradient-to-r from-purple-200 to-blue-200 text-slate-700">
-              <tr>
-                <th
-                  className="px-4 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("created_at")}
-                >
-                  Created{getSortIcon("created_at")}
-                </th>
-                <th
-                  className="px-4 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("amount")}
-                >
-                  Amount{getSortIcon("amount")}
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">Email</th>
-                <th className="px-4 py-3 text-left font-semibold">
-                  Client
-                </th>
-                <th
-                  className="px-4 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("reference")}
-                >
-                  Reference{getSortIcon("reference")}
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">Status</th>
-                <th className="px-4 py-3 text-left font-semibold">Gateway</th>
-                <th className="px-4 py-3 text-left font-semibold">Channel</th>
-                <th className="px-4 py-3 text-left font-semibold">
-                  Type
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">
-                  Licenses
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">Invoice</th>
-                <th className="px-4 py-3 text-left font-semibold">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {paginated.map((p) => {
-                const licenseCountDisplay =
-                  (p.licenseCount ?? null) !== null
-                    ? p.licenseCount
-                    : p.quantity ?? null;
-
-                return (
-                  <tr
-                    key={p.id}
-                    className="border-t hover:bg-slate-50 transition"
-                  >
-                    <td className="px-4 py-3">
-                      {p.created_at
-                        ? new Date(p.created_at).toLocaleString()
-                        : "—"}
-                    </td>
-
-                    <td className="px-4 py-3 font-semibold text-emerald-700">
-                      ₦{Number(p.amount).toLocaleString()}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {p.email || (
-                        <span className="text-slate-400 italic">No email</span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {p.clientCompanyName ? (
-                        <span className="font-medium text-slate-800">
-                          {p.clientCompanyName}
-                        </span>
-                      ) : p.clientId ? (
-                        <span className="font-mono text-xs text-slate-500">
-                          {p.clientId}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 italic">
-                          No client
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 font-mono break-all">
-                      {p.reference || "—"}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-1 rounded text-xs font-semibold ${
-                          (p.status || "").toLowerCase() === "success"
-                            ? "bg-green-100 text-green-700"
-                            : (p.status || "").toLowerCase() === "failed"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-slate-200 text-slate-700"
-                        }`}
-                      >
-                        {p.status || "UNKNOWN"}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">
-                        {p.gateway || "—"}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-1 rounded text-xs bg-slate-100 text-slate-700">
-                        {p.channel || "—"}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {p.paymentType ? (
-                        <span className="px-2 py-1 rounded text-xs bg-indigo-50 text-indigo-700 font-semibold">
-                          {p.paymentType}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 italic">—</span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {licenseCountDisplay != null ? (
-                        <span className="text-sm font-semibold text-slate-800">
-                          {licenseCountDisplay}{" "}
-                          {p.plan && (
-                            <span className="text-xs text-slate-500">
-                              ({p.plan})
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 italic">—</span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {p.invoice_id ? (
-                        <span className="font-mono text-xs">
-                          {p.invoice_id}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 italic">
-                          No invoice
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 space-x-3">
-                      <button
-                        onClick={() => {
-                          setSelectedPayment(p);
-                          setViewOpen(true);
-                        }}
-                        className="text-blue-600 hover:underline"
-                      >
-                        View
-                      </button>
-
-                      {p.userid && (
-                        <button
-                          onClick={() => openUserDrawer(p.userid)}
-                          className="text-indigo-600 hover:underline"
-                        >
-                          User
-                        </button>
-                      )}
-
-                      <button
-                        onClick={() => openTimeline(p.id)}
-                        className="text-purple-600 hover:underline"
-                      >
-                        Timeline
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Pagination */}
-      <div className="flex justify-between items-center mt-4">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300"
-        >
-          Previous
-        </button>
-
-        <span className="text-sm font-semibold">
-          Page {currentPage} of {totalPages}
-        </span>
-
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300"
-        >
-          Next
-        </button>
-      </div>
-
-      {/* Modals & Drawers */}
-      <ViewPaymentModal
-        open={viewOpen}
-        payment={selectedPayment}
-        onClose={() => setViewOpen(false)}
-        onSaveNotes={saveAdminNotes}
-      />
-
-      <UserDrawer
-        open={userDrawerOpen}
-        user={userDetails}
-        onClose={() => setUserDrawerOpen(false)}
-      />
-
-      <TimelineDrawer
-        open={timelineOpen}
-        events={timelineEvents}
-        onClose={() => setTimelineOpen(false)}
-      />
-
-      <FiltersSidebar
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        gatewayFilter={gatewayFilter}
-        setGatewayFilter={setGatewayFilter}
-        channelFilter={channelFilter}
-        setChannelFilter={setChannelFilter}
-        uniqueStatuses={uniqueStatuses}
-        uniqueGateways={uniqueGateways}
-        uniqueChannels={uniqueChannels}
-        dateFrom={dateFrom}
-        setDateFrom={setDateFrom}
-        dateTo={dateTo}
-        setDateTo={setDateTo}
-        minAmount={minAmount}
-        setMinAmount={setMinAmount}
-        maxAmount={maxAmount}
-        setMaxAmount={setMaxAmount}
-        setPresetDays={setPresetDays}
-        setPresetThisMonth={setPresetThisMonth}
-        setPresetThisYear={setPresetThisYear}
-      />
     </div>
   );
 }

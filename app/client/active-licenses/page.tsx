@@ -41,7 +41,7 @@ export default function ClientLicensesPage() {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  // ⭐ View Modal State
+  // View Modal State
   const [viewOpen, setViewOpen] = useState(false);
   const [selectedLicense, setSelectedLicense] = useState<LicenseRow | null>(null);
 
@@ -186,21 +186,18 @@ export default function ClientLicensesPage() {
         (l.notes ?? "").toLowerCase().includes(s);
 
       const matchesProduct =
-        productFilter === "ALL" ||
-        (l.productName ?? "") === productFilter;
+        productFilter === "ALL" || (l.productName ?? "") === productFilter;
 
       const matchesStatus =
         statusFilter === "ALL" || l.status === statusFilter;
 
-      const matchesRequestKey =
-        (l.requestKey ?? "").toLowerCase().includes(
-          requestKeyFilter.toLowerCase()
-        );
+      const matchesRequestKey = (l.requestKey ?? "")
+        .toLowerCase()
+        .includes(requestKeyFilter.toLowerCase());
 
-      const matchesLicenseKey =
-        (l.licenseKey ?? "").toLowerCase().includes(
-          licenseKeyFilter.toLowerCase()
-        );
+      const matchesLicenseKey = (l.licenseKey ?? "")
+        .toLowerCase()
+        .includes(licenseKeyFilter.toLowerCase());
 
       const matchesDate = applyDateFilter(l.created_at);
 
@@ -327,10 +324,12 @@ NOTES=${lic.notes ?? ""}
       l.requestKey ?? "",
     ]);
 
-    const csv =
-      [headers.join(","), ...rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))].join(
-        "\n"
-      );
+    const csv = [
+      headers.join(","),
+      ...rows.map((r) =>
+        r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+      ),
+    ].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -348,7 +347,9 @@ NOTES=${lic.notes ?? ""}
     doc.text("Licenses", 14, 10);
 
     autoTable(doc, {
-      head: [["Product", "License Key", "Notes", "Status", "Created", "Request Key"]],
+      head: [
+        ["Product", "License Key", "Notes", "Status", "Created", "Request Key"],
+      ],
       body: processed.map((l) => [
         String(l.productName ?? ""),
         String(l.licenseKey ?? ""),
@@ -371,375 +372,474 @@ NOTES=${lic.notes ?? ""}
   ) as string[];
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold mb-4">
-        {activeTab === "ACTIVE" ? "Active Licenses" : "Pending License Requests"}
-      </h1>
-
-      <div className="flex gap-4 mb-6">
-        <button
-          onClick={() => setActiveTab("ACTIVE")}
-          className={`px-4 py-2 rounded ${
-            activeTab === "ACTIVE"
-              ? "bg-blue-600 text-white"
-              : "bg-slate-200 text-slate-700"
-          }`}
-        >
-          Active Licenses
-        </button>
-
-        <button
-          onClick={() => setActiveTab("PENDING")}
-          className={`px-4 py-2 rounded ${
-            activeTab === "PENDING"
-              ? "bg-blue-600 text-white"
-              : "bg-slate-200 text-slate-700"
-          }`}
-        >
-          Pending Requests
-        </button>
-      </div>
-
-      {/* FILTERS */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <input
-          type="text"
-          placeholder="Search by product, key, request key, status, or notes..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="px-3 py-2 border rounded shadow-sm flex-1 min-w-[200px]"
-        />
-
-        <select
-          className="px-3 py-2 border rounded"
-          value={productFilter}
-          onChange={(e) => setProductFilter(e.target.value)}
-        >
-          <option value="ALL">All Products</option>
-          {uniqueProducts.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-
-        <select
-          className="px-3 py-2 border rounded"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All Status</option>
-          {uniqueStatuses.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="text"
-          placeholder="Filter by Request Key"
-          value={requestKeyFilter}
-          onChange={(e) => setRequestKeyFilter(e.target.value)}
-          className="px-3 py-2 border rounded min-w-[180px]"
-        />
-
-        <input
-          type="text"
-          placeholder="Filter by License Key"
-          value={licenseKeyFilter}
-          onChange={(e) => setLicenseKeyFilter(e.target.value)}
-          className="px-3 py-2 border rounded min-w-[180px]"
-        />
-      </div>
-
-      {/* DATE FILTERS */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-600">Created From:</span>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="px-2 py-1 border rounded"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-600">To:</span>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="px-2 py-1 border rounded"
-          />
-        </div>
-
-        <button
-          onClick={() => setPresetDays(7)}
-          className="px-3 py-1 text-xs bg-slate-200 rounded"
-        >
-          Last 7 Days
-        </button>
-        <button
-          onClick={() => setPresetDays(30)}
-          className="px-3 py-1 text-xs bg-slate-200 rounded"
-        >
-          Last 30 Days
-        </button>
-        <button
-          onClick={setPresetThisYear}
-          className="px-3 py-1 text-xs bg-slate-200 rounded"
-        >
-          This Year
-        </button>
-        <button
-          onClick={() => {
-            setDateFrom("");
-            setDateTo("");
-          }}
-          className="px-3 py-1 text-xs bg-slate-100 rounded"
-        >
-          Clear Dates
-        </button>
-      </div>
-
-      {/* EXPORT BUTTONS */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <button
-          onClick={exportCSV}
-          className="px-4 py-2 bg-slate-700 text-white rounded"
-        >
-          Export CSV
-        </button>
-        <button
-          onClick={exportExcel}
-          className="px-4 py-2 bg-green-600 text-white rounded"
-        >
-          Export Excel
-        </button>
-        <button
-          onClick={exportPDF}
-          className="px-4 py-2 bg-red-600 text-white rounded"
-        >
-          Export PDF
-        </button>
-        <button
-          onClick={downloadAllLicenses}
-          className="px-4 py-2 bg-indigo-600 text-white rounded"
-        >
-          Download All Licenses
-        </button>
-      </div>
-
-      {/* TABLE */}
-      {loading && <p className="text-slate-500">Loading licenses…</p>}
-
-      {!loading && processed.length === 0 && (
-        <p className="text-slate-500">
-          {activeTab === "ACTIVE"
-            ? "No active licenses found."
-            : "No pending requests found."}
-        </p>
-      )}
-
-      {!loading && processed.length > 0 && (
-        <div className="overflow-x-auto border rounded-lg bg-white shadow-sm">
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th
-                  className="px-4 py-2 cursor-pointer text-left"
-                  onClick={() => handleSort("productName")}
-                >
-                  Product{getSortIcon("productName")}
-                </th>
-
-                {activeTab === "PENDING" && (
-                  <th
-                    className="px-4 py-2 cursor-pointer text-left"
-                    onClick={() => handleSort("requestKey")}
-                  >
-                    Request Key{getSortIcon("requestKey")}
-                  </th>
-                )}
-
-                <th
-                  className="px-4 py-2 cursor-pointer text-left"
-                  onClick={() => handleSort("licenseKey")}
-                >
-                  License Key{getSortIcon("licenseKey")}
-                </th>
-
-                <th
-                  className="px-4 py-2 cursor-pointer text-left"
-                  onClick={() => handleSort("notes")}
-                >
-                  Notes{getSortIcon("notes")}
-                </th>
-
-                <th
-                  className="px-4 py-2 cursor-pointer text-left"
-                  onClick={() => handleSort("status")}
-                >
-                  Status{getSortIcon("status")}
-                </th>
-
-                <th
-                  className="px-4 py-2 cursor-pointer text-left"
-                  onClick={() => handleSort("created_at")}
-                >
-                  Created{getSortIcon("created_at")}
-                </th>
-
-                <th className="px-4 py-2 text-left">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {paginated.map((lic) => (
-                <tr
-                  key={lic.id}
-                  className={`border-t hover:bg-slate-50 ${
-                    lic.status === "ACTIVE"
-                      ? "bg-green-50"
-                      : lic.status === "PENDING"
-                      ? "bg-yellow-50"
-                      : "bg-white"
-                  }`}
-                >
-                  <td className="px-4 py-2">{lic.productName ?? "N/A"}</td>
-
-                  {activeTab === "PENDING" && (
-                    <td className="px-4 py-2 font-mono break-all">
-                      {lic.requestKey ?? "N/A"}
-                    </td>
-                  )}
-
-                  <td className="px-4 py-2 font-mono break-all">
-                    {lic.licenseKey ?? "N/A"}
-                  </td>
-
-                  <td className="px-4 py-2">
-                    {lic.notes ? (
-                      <span className="text-slate-700">{lic.notes}</span>
-                    ) : (
-                      <span className="text-slate-400 italic">No notes</span>
-                    )}
-                  </td>
-
-                  <td className="px-4 py-2">
-                    <span
-                      className={`px-2 py-1 rounded text-xs font-semibold ${
-                        lic.status === "ACTIVE"
-                          ? "bg-green-100 text-green-700"
-                          : lic.status === "PENDING"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {lic.status}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-2">
-                    {new Date(lic.created_at).toLocaleString()}
-                  </td>
-
-                  <td className="px-4 py-2 space-x-3">
-                    <button
-                      onClick={() => {
-                        setSelectedLicense(lic);
-                        setViewOpen(true);
-                      }}
-                      className="text-blue-600 hover:underline"
-                    >
-                      View
-                    </button>
-
-                    {lic.licenseKey && (
-                      <>
-                        <button
-                          onClick={() => copyLicenseKey(lic.licenseKey)}
-                          className="text-indigo-600 hover:underline"
-                        >
-                          Copy
-                        </button>
-
-                        <button
-                          onClick={() => downloadLicense(lic)}
-                          className="text-green-600 hover:underline"
-                        >
-                          Download
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* PAGINATION */}
-      <div className="flex justify-between items-center mt-4">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          className="px-3 py-1 bg-slate-200 rounded disabled:opacity-50"
-        >
-          Previous
-        </button>
-
-        <span className="text-sm">
-          Page {currentPage} of {totalPages}
-        </span>
-
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          className="px-3 py-1 bg-slate-200 rounded disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
-
-      {/* VIEW LICENSE MODAL */}
-      {viewOpen && selectedLicense && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white w-full max-w-lg rounded-lg shadow-xl p-6">
-            <h2 className="text-xl font-semibold mb-4">License Details</h2>
-
-            <div className="space-y-3">
-              <p><strong>Product:</strong> {selectedLicense.productName}</p>
-              <p><strong>License Key:</strong> {selectedLicense.licenseKey}</p>
-              <p><strong>Request Key:</strong> {selectedLicense.requestKey}</p>
-              <p><strong>Status:</strong> {selectedLicense.status}</p>
-              <p><strong>Created:</strong> {new Date(selectedLicense.created_at).toLocaleString()}</p>
-
-              <div>
-                <label className="font-semibold">Notes</label>
-                <textarea
-                  className="w-full border rounded p-2 mt-1 bg-slate-100"
-                  rows={4}
-                  value={selectedLicense.notes || ""}
-                  readOnly
-                />
-              </div>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="max-w-7xl mx-auto p-6 sm:p-8 space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Client Portal
             </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              {activeTab === "ACTIVE" ? (
+                <>
+                  Active <span className="text-[#2563EB]">Licenses</span>
+                </>
+              ) : (
+                <>
+                  Pending License <span className="text-[#2563EB]">Requests</span>
+                </>
+              )}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              View, copy, download, and export your organization&apos;s CentralCore licenses.
+            </p>
+          </div>
 
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setViewOpen(false)}
-                className="px-4 py-2 bg-slate-200 rounded"
-              >
-                Close
-              </button>
-            </div>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Matching Records:</span>
+            <span>{processed.length}</span>
           </div>
         </div>
-      )}
+
+        {/* TABS */}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("ACTIVE")}
+            className={`px-5 py-2.5 rounded-full text-xs font-bold transition shadow-2xs ${
+              activeTab === "ACTIVE"
+                ? "bg-[#2563EB] text-white"
+                : "bg-white text-[#0A1628] border border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            Active Licenses
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("PENDING")}
+            className={`px-5 py-2.5 rounded-full text-xs font-bold transition shadow-2xs ${
+              activeTab === "PENDING"
+                ? "bg-[#2563EB] text-white"
+                : "bg-white text-[#0A1628] border border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            Pending Requests
+          </button>
+        </div>
+
+        {/* FILTERS & EXPORTS CARD */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+          <div className="flex flex-wrap gap-3 items-center">
+            <input
+              type="text"
+              placeholder="Search by product, key, request key, status, or notes..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl flex-1 min-w-[220px] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+
+            <select
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={productFilter}
+              onChange={(e) => {
+                setProductFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All Products</option>
+              {uniqueProducts.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All Status</option>
+              {uniqueStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              placeholder="Filter by Request Key"
+              value={requestKeyFilter}
+              onChange={(e) => {
+                setRequestKeyFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl min-w-[180px] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+
+            <input
+              type="text"
+              placeholder="Filter by License Key"
+              value={licenseKeyFilter}
+              onChange={(e) => {
+                setLicenseKeyFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl min-w-[180px] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            />
+          </div>
+
+          {/* DATE FILTERS */}
+          <div className="flex flex-wrap gap-3 items-center pt-1">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Created From:
+              </span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3 py-1.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                To:
+              </span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3 py-1.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPresetDays(7)}
+              className="px-3.5 py-1.5 text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full hover:bg-blue-100 transition"
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresetDays(30)}
+              className="px-3.5 py-1.5 text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full hover:bg-blue-100 transition"
+            >
+              Last 30 Days
+            </button>
+            <button
+              type="button"
+              onClick={setPresetThisYear}
+              className="px-3.5 py-1.5 text-xs font-bold bg-slate-100 text-[#0A1628] border border-slate-200 rounded-full hover:bg-slate-200 transition"
+            >
+              This Year
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom("");
+                setDateTo("");
+              }}
+              className="px-3.5 py-1.5 text-xs font-bold bg-white text-slate-600 border border-slate-300 rounded-full hover:bg-slate-100 transition"
+            >
+              Clear Dates
+            </button>
+          </div>
+
+          {/* EXPORT BUTTONS */}
+          <div className="flex flex-wrap gap-2.5 items-center pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={exportCSV}
+              className="px-4 py-2 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={exportExcel}
+              className="px-4 py-2 bg-[#2563EB] text-white text-xs font-bold rounded-full hover:bg-blue-700 transition"
+            >
+              Export Excel
+            </button>
+            <button
+              type="button"
+              onClick={exportPDF}
+              className="px-4 py-2 border border-slate-300 bg-white text-[#0A1628] text-xs font-bold rounded-full hover:bg-slate-100 transition"
+            >
+              Export PDF
+            </button>
+            <button
+              type="button"
+              onClick={downloadAllLicenses}
+              className="px-4 py-2 border border-blue-200 bg-blue-50 text-[#2563EB] text-xs font-bold rounded-full hover:bg-blue-100 transition"
+            >
+              Download All Licenses
+            </button>
+          </div>
+        </div>
+
+        {/* TABLE */}
+        {loading && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading licenses…
+          </div>
+        )}
+
+        {!loading && processed.length === 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-500 shadow-2xs">
+            {activeTab === "ACTIVE"
+              ? "No active licenses found."
+              : "No pending requests found."}
+          </div>
+        )}
+
+        {!loading && processed.length > 0 && (
+          <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-2xs">
+            <table className="min-w-full text-sm text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("productName")}
+                  >
+                    Product{getSortIcon("productName")}
+                  </th>
+
+                  {activeTab === "PENDING" && (
+                    <th
+                      className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                      onClick={() => handleSort("requestKey")}
+                    >
+                      Request Key{getSortIcon("requestKey")}
+                    </th>
+                  )}
+
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("licenseKey")}
+                  >
+                    License Key{getSortIcon("licenseKey")}
+                  </th>
+
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("notes")}
+                  >
+                    Notes{getSortIcon("notes")}
+                  </th>
+
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("status")}
+                  >
+                    Status{getSortIcon("status")}
+                  </th>
+
+                  <th
+                    className="px-4 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("created_at")}
+                  >
+                    Created{getSortIcon("created_at")}
+                  </th>
+
+                  <th className="px-4 py-3.5 font-bold">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-200">
+                {paginated.map((lic) => {
+                  const statusUpper = (lic.status || "").toUpperCase();
+                  const isApprovedOrActive =
+                    statusUpper === "ACTIVE" || statusUpper === "APPROVED";
+
+                  return (
+                    <tr
+                      key={lic.id}
+                      className="hover:bg-slate-50/80 transition"
+                    >
+                      <td className="px-4 py-3.5 font-bold text-[#0A1628]">
+                        {lic.productName ?? "N/A"}
+                      </td>
+
+                      {activeTab === "PENDING" && (
+                        <td className="px-4 py-3.5 font-mono text-xs text-slate-800 break-all">
+                          {lic.requestKey ?? "N/A"}
+                        </td>
+                      )}
+
+                      <td className="px-4 py-3.5 font-mono text-xs text-slate-800 break-all">
+                        {lic.licenseKey ?? "N/A"}
+                      </td>
+
+                      <td className="px-4 py-3.5 text-slate-600">
+                        {lic.notes ? (
+                          <span>{lic.notes}</span>
+                        ) : (
+                          <span className="text-slate-400 italic">No notes</span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${
+                            isApprovedOrActive
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : statusUpper === "PENDING"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          }`}
+                        >
+                          {lic.status}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                        {new Date(lic.created_at).toLocaleString()}
+                      </td>
+
+                      <td className="px-4 py-3.5 space-x-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedLicense(lic);
+                            setViewOpen(true);
+                          }}
+                          className="text-xs font-bold text-[#2563EB] hover:underline"
+                        >
+                          View
+                        </button>
+
+                        {lic.licenseKey && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => copyLicenseKey(lic.licenseKey)}
+                              className="text-xs font-bold text-[#0A1628] hover:underline"
+                            >
+                              Copy
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => downloadLicense(lic)}
+                              className="text-xs font-bold text-emerald-700 hover:underline"
+                            >
+                              Download
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* PAGINATION */}
+        <div className="flex justify-between items-center pt-2">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Previous
+          </button>
+
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Next
+          </button>
+        </div>
+
+        {/* VIEW LICENSE MODAL */}
+        {viewOpen && selectedLicense && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-200">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider mb-2">
+                License Record
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#0A1628] mb-4 m-0">
+                License Details
+              </h2>
+
+              <div className="space-y-3 text-sm text-slate-700">
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Product:</strong>{" "}
+                  {selectedLicense.productName}
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">License Key:</strong>{" "}
+                  <span className="font-mono">{selectedLicense.licenseKey}</span>
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">Request Key:</strong>{" "}
+                  <span className="font-mono">{selectedLicense.requestKey}</span>
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Status:</strong>{" "}
+                  {selectedLicense.status}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Created:</strong>{" "}
+                  {new Date(selectedLicense.created_at).toLocaleString()}
+                </p>
+
+                <div className="pt-1">
+                  <label className="block font-bold text-[#0A1628] mb-1">
+                    Notes
+                  </label>
+                  <textarea
+                    className="w-full border border-slate-300 rounded-xl p-3 mt-1 bg-slate-50 text-[#0A1628]"
+                    rows={4}
+                    value={selectedLicense.notes || ""}
+                    readOnly
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setViewOpen(false)}
+                  className="px-5 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Footer from "@/components/Footer"; // <-- Footer imported here
+import Footer from "@/components/Footer";
 
 export default function DownloadPage() {
   const [isWindows, setIsWindows] = useState(false);
@@ -25,72 +25,91 @@ export default function DownloadPage() {
   };
 
   return (
-    <>
-      <section className="bg-gray-950 text-gray-200 py-24">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-
-          {/* Return Link */}
-          <div className="mb-8">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-[#0A1628]">
+      <section className="flex-1 py-16 sm:py-20 px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto space-y-6">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between">
             <Link
               href="/"
-              className="text-teal-400 hover:text-teal-300 transition font-semibold"
+              className="text-xs font-bold text-[#2563EB] hover:underline transition"
             >
               ← Back to Home
             </Link>
+
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#0A1628] shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              Desktop Installer
+            </span>
           </div>
 
-          <h1 className="text-4xl font-bold text-white">Download CentralCore EMR</h1>
-          <p className="mt-4 text-gray-400 max-w-xl mx-auto">
-            Install the desktop application for secure, offline‑capable medical record management.
-          </p>
+          {/* Main Download Card */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-2xs text-center space-y-6">
+            <div className="space-y-3">
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0A1628] m-0">
+                Download CentralCore{" "}
+                <span className="text-[#2563EB]">EMR</span>
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed m-0">
+                Install the desktop application for secure, offline‑capable
+                medical record management.
+              </p>
+            </div>
 
-          {/* Windows-only Download Button */}
-          <div className="mt-12 flex justify-center">
-            <button
-              onClick={handleDownload}
-              className={`px-10 py-4 rounded-lg font-semibold transition text-lg
-                ${
+            {/* Windows-only Download Button */}
+            <div className="pt-2 flex justify-center">
+              <button
+                type="button"
+                onClick={handleDownload}
+                className={`px-8 py-4 rounded-full font-bold transition text-sm shadow-2xs ${
                   isWindows
-                    ? "bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-600/40"
-                    : "bg-gray-800 hover:bg-gray-700 text-gray-200"
-                }
-              `}
-            >
-              Download for Windows (.exe)
-            </button>
-          </div>
+                    ? "bg-[#2563EB] hover:bg-blue-700 text-white"
+                    : "bg-[#0A1628] hover:bg-slate-800 text-white"
+                }`}
+              >
+                Download for Windows (.exe)
+              </button>
+            </div>
 
-          {/* Version + Release Notes */}
-          <div className="mt-12 text-left max-w-xl mx-auto">
-            <h3 className="text-xl font-semibold text-white">Version 1.4.2</h3>
-            <ul className="mt-3 text-gray-400 space-y-2 text-sm">
-              <li>• Improved offline sync engine</li>
-              <li>• Faster patient search indexing</li>
-              <li>• Updated appointment scheduler UI</li>
-              <li>• Security patches + bug fixes</li>
-            </ul>
-          </div>
+            {/* Version + Release Notes */}
+            <div className="pt-4 border-t border-slate-200 text-left max-w-xl mx-auto bg-slate-50 border rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-extrabold text-[#0A1628] m-0">
+                  Version 1.4.2
+                </h3>
+                <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200">
+                  Latest Release
+                </span>
+              </div>
+              <ul className="text-slate-600 space-y-1.5 text-xs sm:text-sm list-disc ml-5 m-0">
+                <li>Improved offline sync engine</li>
+                <li>Faster patient search indexing</li>
+                <li>Updated appointment scheduler UI</li>
+                <li>Security patches + bug fixes</li>
+              </ul>
+            </div>
 
-          {/* SHA-256 Checksum */}
-          <div className="mt-6 text-left max-w-xl mx-auto">
-            <h3 className="text-lg font-semibold text-white">SHA‑256 Checksum</h3>
-            <code className="block mt-2 p-3 bg-gray-900 text-gray-300 rounded-lg text-sm break-all">
-              9f2c1b7d8e4a0c1d3f8a9e7b2c4d5f6a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5
-            </code>
-            <p className="text-gray-500 text-xs mt-2">
-              Verify the integrity of your download for maximum security.
+            {/* SHA-256 Checksum */}
+            <div className="text-left max-w-xl mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 m-0">
+                SHA‑256 Checksum
+              </h3>
+              <code className="block p-3 bg-white border border-slate-200 text-[#0A1628] rounded-xl text-xs break-all">
+                9f2c1b7d8e4a0c1d3f8a9e7b2c4d5f6a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5
+              </code>
+              <p className="text-slate-500 text-xs m-0">
+                Verify the integrity of your download for maximum security.
+              </p>
+            </div>
+
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 pt-2 m-0">
+              Secure • Encrypted • HIPAA‑ready • Offline‑capable
             </p>
           </div>
-
-          <p className="mt-10 text-gray-500 text-sm">
-            Secure • Encrypted • HIPAA‑ready • Offline‑capable
-          </p>
-
         </div>
       </section>
 
-      {/* Footer included */}
       <Footer />
-    </>
+    </div>
   );
 }

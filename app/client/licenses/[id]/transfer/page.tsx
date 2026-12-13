@@ -42,28 +42,59 @@ export default function TransferLicensePage() {
   }
 
   return (
-    <div className="max-w-xl mx-auto p-6">
-      <h1 className="text-xl font-bold mb-4">Transfer License</h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+      <div className="max-w-xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore License Management
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            Transfer <span className="text-[#2563EB]">License</span>
+          </h1>
+          <p className="text-sm text-slate-600 m-0">
+            Submit a license ownership transfer request for administrator approval.
+          </p>
+        </div>
 
-      <form onSubmit={handleTransfer} className="bg-white shadow p-4 rounded">
-        <label className="block mb-2 font-semibold">Recipient Email</label>
-        <input
-          className="w-full p-2 border rounded mb-3"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Enter new owner's email"
-        />
-
-        {msg && <p className="mb-2">{msg}</p>}
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-4 py-2 bg-blue-600 text-white rounded"
+        {/* Form */}
+        <form
+          onSubmit={handleTransfer}
+          className="bg-white shadow-2xs p-6 sm:p-8 rounded-3xl border border-slate-200 space-y-5"
         >
-          {saving ? "Sending..." : "Send Transfer Request"}
-        </button>
-      </form>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Recipient Email
+            </label>
+            <input
+              type="email"
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter new owner's email"
+            />
+          </div>
+
+          {msg && (
+            <div className="p-3.5 rounded-xl text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200">
+              {msg}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving}
+            className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
+              saving
+                ? "bg-slate-400 cursor-not-allowed text-white"
+                : "bg-[#2563EB] hover:bg-blue-700 text-white"
+            }`}
+          >
+            {saving ? "Sending..." : "Send Transfer Request"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

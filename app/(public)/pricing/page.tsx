@@ -104,45 +104,33 @@ export default function PricingPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen flex flex-col bg-white text-[#0A1628]">
       {/* HERO */}
-      <section className="relative h-[60vh] w-full overflow-hidden">
-        <Image
-          src="/hospital-bg.jpg"
-          alt="CentralCore Pricing"
-          fill
-          priority
-          className="object-cover object-center scale-110 brightness-[0.85]"
-        />
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-14 md:pt-24 md:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="lg:col-span-6 space-y-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold tracking-wider uppercase">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Licensing &bull; {currency}
+          </div>
 
-        <div className="absolute inset-0 bg-gradient-to-b from-teal-900/90 via-teal-900/70 to-teal-900/40 backdrop-blur-[3px]" />
-
-        <div className="relative z-10 h-full flex flex-col justify-center items-center text-center text-white px-6">
-          <h1 className="text-5xl md:text-6xl font-black mb-4 tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
-            Pricing &amp; Licensing
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#0A1628]">
+            Pricing &amp;{" "}
+            <span className="text-[#2563EB]">Licensing.</span>
           </h1>
 
-          <p className="text-xl md:text-2xl font-light max-w-3xl opacity-95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.4)]">
-            Simple monthly pricing charged per computer. Each plan has a clear limit.
+          <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
+            Simple monthly pricing charged per computer. Each plan has a clear
+            system limit with automatic local currency ({currency}).
           </p>
-        </div>
-      </section>
 
-      {/* PRICING CARDS */}
-      <section className="py-24 px-6 md:px-10 max-w-7xl mx-auto space-y-12 w-full">
-        <div className="flex flex-col items-center space-y-4 text-center">
-          <h2 className="text-4xl md:text-5xl font-black text-teal-800 dark:text-teal-300">
-            Choose Your License
-          </h2>
-
-          <div className="inline-flex items-center gap-2 bg-white dark:bg-gray-800 border border-teal-200 dark:border-gray-700 p-1.5 rounded-xl shadow-sm">
+          <div className="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-full">
             <button
               type="button"
               onClick={() => setCurrency("NGN")}
-              className={`px-4 py-2 rounded-lg text-sm font-bold transition ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
                 currency === "NGN"
-                  ? "bg-teal-700 text-white"
-                  : "text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  ? "bg-[#0A1628] text-white"
+                  : "text-slate-600 hover:text-[#0A1628]"
               }`}
             >
               NGN (₦) Local
@@ -150,10 +138,10 @@ export default function PricingPage() {
             <button
               type="button"
               onClick={() => setCurrency("USD")}
-              className={`px-4 py-2 rounded-lg text-sm font-bold transition ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
                 currency === "USD"
-                  ? "bg-teal-700 text-white"
-                  : "text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  ? "bg-[#0A1628] text-white"
+                  : "text-slate-600 hover:text-[#0A1628]"
               }`}
             >
               USD ($)
@@ -161,58 +149,94 @@ export default function PricingPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-          {plans.map((p) => {
-            const formattedPrice = formatAmount(p.usdRate);
+        <div className="lg:col-span-6">
+          <div className="relative h-[300px] sm:h-[360px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
+            <Image
+              src="/hero-clinician.png"
+              alt="CentralCore Pricing"
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover object-top"
+            />
+          </div>
+        </div>
+      </section>
 
-            return (
-              <div
-                key={p.id}
-                className={`p-10 rounded-2xl shadow-xl border transition-all duration-300 hover:-translate-y-1 ${
-                  p.highlight
-                    ? "bg-teal-700 text-white border-teal-800 shadow-teal-500/20 scale-[1.03]"
-                    : "bg-white dark:bg-gray-800 dark:text-white border-teal-200 dark:border-gray-700"
-                }`}
-              >
-                <h3 className="text-3xl font-bold mb-2">{p.title}</h3>
+      {/* PRICING CARDS */}
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50 border-t border-slate-200/80 w-full">
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              Monthly Plans
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
+              Choose Your License
+            </h2>
+          </div>
 
-                <div className="mb-1">
-                  <span className="text-5xl font-black">{formattedPrice}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {plans.map((p) => {
+              const formattedPrice = formatAmount(p.usdRate);
+
+              return (
+                <div
+                  key={p.id}
+                  className={`p-8 sm:p-10 rounded-2xl border flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 ${
+                    p.highlight
+                      ? "bg-white border-[#2563EB] shadow-lg ring-1 ring-[#2563EB]/20"
+                      : "bg-white border-slate-200 shadow-2xs"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <h3 className="text-2xl sm:text-3xl font-bold text-[#0A1628]">
+                        {p.title}
+                      </h3>
+                      {p.highlight && (
+                        <span className="text-[11px] font-bold uppercase px-3 py-1 rounded-full bg-[#2563EB] text-white">
+                          Most Popular
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-4 mb-1">
+                      <span className="text-4xl sm:text-5xl font-extrabold text-[#0A1628]">
+                        {formattedPrice}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-slate-500 mb-4">
+                      per {p.unitLabel} / month
+                    </p>
+
+                    <p className="text-sm sm:text-base text-slate-600 mb-6">
+                      {p.desc}
+                    </p>
+
+                    <ul className="space-y-3 mb-8 text-sm text-slate-700">
+                      {p.features.map((f, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span className="text-[#2563EB] font-bold">✓</span>
+                          <span>{f.replace("__RATE__", formattedPrice)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Link
+                    href={`/buy?plan=${p.id}&currency=${currency}`}
+                    className={`block text-center py-3.5 rounded-full text-sm font-semibold transition ${
+                      p.highlight
+                        ? "bg-[#2563EB] text-white hover:bg-blue-700 shadow-xs"
+                        : "bg-[#0A1628] text-white hover:bg-slate-800"
+                    }`}
+                  >
+                    Buy Now
+                  </Link>
                 </div>
-                <p
-                  className={`text-sm mb-4 ${
-                    p.highlight
-                      ? "text-teal-100"
-                      : "text-gray-500 dark:text-gray-400"
-                  }`}
-                >
-                  per {p.unitLabel} / month
-                </p>
-
-                <p className="mb-6 opacity-90">{p.desc}</p>
-
-                <ul className="space-y-3 mb-8">
-                  {p.features.map((f, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="text-green-500 text-xl mt-0.5">✔</span>
-                      <span>{f.replace("__RATE__", formattedPrice)}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <Link
-                  href={`/buy?plan=${p.id}&currency=${currency}`}
-                  className={`block text-center py-3 rounded-xl font-semibold transition ${
-                    p.highlight
-                      ? "bg-white text-teal-900 hover:bg-gray-100"
-                      : "bg-teal-700 text-white hover:bg-teal-800"
-                  }`}
-                >
-                  Buy Now
-                </Link>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>

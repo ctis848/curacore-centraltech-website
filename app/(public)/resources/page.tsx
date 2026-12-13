@@ -1,117 +1,201 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+type CurrencyCode = 'NGN' | 'USD';
+
+function detectLocalCurrency(): CurrencyCode {
+  if (typeof window === 'undefined') return 'NGN';
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const locale = (navigator.language || '').toLowerCase();
+    if (
+      timeZone.toLowerCase().includes('lagos') ||
+      timeZone.toLowerCase().includes('africa/') ||
+      locale.endsWith('-ng') ||
+      !locale.endsWith('-us')
+    ) {
+      return 'NGN';
+    }
+    return 'USD';
+  } catch {
+    return 'NGN';
+  }
+}
+
 export default function ResourcesPage() {
+  const [currency, setCurrency] = useState<CurrencyCode>('NGN');
+
+  useEffect(() => {
+    setCurrency(detectLocalCurrency());
+  }, []);
+
+  const resources = [
+    {
+      title: 'User Documentation',
+      desc: 'Step-by-step guides for doctors, nurses, pharmacists, and administrators.',
+      icon: '📘',
+      tag: 'Guides',
+      link: '/docs',
+    },
+    {
+      title: 'Installation Guide',
+      desc: 'Everything you need to install and configure CentralCore EMR.',
+      icon: '⚙️',
+      tag: 'Setup',
+      link: '/docs/installation',
+    },
+    {
+      title: 'API Reference',
+      desc: 'Integrate CentralCore EMR with third-party systems and hospital devices.',
+      icon: '🧩',
+      tag: 'Developers',
+      link: '/docs/api',
+    },
+    {
+      title: 'Video Tutorials',
+      desc: 'Learn how to use CentralCore EMR with easy-to-follow video lessons.',
+      icon: '🎥',
+      tag: 'Training',
+      link: '/resources/videos',
+    },
+    {
+      title: 'Support Center',
+      desc: 'Get help, open tickets, and chat with our support team.',
+      icon: '🛠️',
+      tag: 'Help Desk',
+      link: '/support',
+    },
+    {
+      title: 'Release Notes',
+      desc: "See what's new in the latest CentralCore EMR updates.",
+      icon: '📝',
+      tag: 'Updates',
+      link: '/resources/releases',
+    },
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-
+    <div className="min-h-screen flex flex-col bg-white text-[#0A1628]">
       {/* HERO */}
-      <section className="relative h-[60vh] w-full overflow-hidden">
-        <Image
-          src="/hospital-bg.jpg"
-          alt="CentralCore EMR Resources"
-          fill
-          priority
-          className="object-cover object-center scale-105"
-        />
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-14 md:pt-24 md:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="lg:col-span-6 space-y-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold tracking-wider uppercase">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore EMR &bull; Knowledge Hub
+          </div>
 
-        <div className="absolute inset-0 bg-gradient-to-b from-teal-900/80 via-teal-900/60 to-teal-900/40 backdrop-blur-[2px]" />
-
-        <div className="relative z-10 h-full flex flex-col justify-center items-center text-center text-white px-6">
-          <h1 className="text-5xl md:text-6xl font-black mb-4 drop-shadow-xl tracking-tight">
-            Resources & Documentation
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#0A1628]">
+            Resources &amp;{' '}
+            <span className="text-[#2563EB]">Documentation.</span>
           </h1>
 
-          <p className="text-xl md:text-2xl font-light max-w-3xl drop-shadow-lg">
+          <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
             Everything you need to learn, deploy, and master CentralCore EMR.
           </p>
+
+          <div className="flex flex-wrap gap-3.5 pt-1">
+            <Link
+              href="/docs"
+              className="bg-[#0A1628] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
+            >
+              Browse Documentation
+            </Link>
+            <Link
+              href={`/buy?currency=${currency}`}
+              className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition"
+            >
+              Buy License
+            </Link>
+          </div>
+        </div>
+
+        <div className="lg:col-span-6">
+          <div className="relative h-[300px] sm:h-[360px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
+            <Image
+              src="/hero-clinician.png"
+              alt="CentralCore EMR Resources"
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover object-top"
+            />
+          </div>
         </div>
       </section>
 
       {/* RESOURCES GRID */}
-      <section className="py-24 px-6 md:px-10 max-w-7xl mx-auto space-y-16">
-        <h2 className="text-4xl md:text-5xl font-black text-teal-800 text-center">
-          Explore Our Resource Library
-        </h2>
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50 border-y border-slate-200/80">
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              Guides &amp; Tools
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
+              Explore Our Resource Library
+            </h2>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {resources.map((r, i) => (
+              <Link
+                key={i}
+                href={r.link}
+                className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 hover:-translate-y-0.5 transition flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <span className="text-3xl sm:text-4xl">{r.icon}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB]">
+                      {r.tag}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-bold text-[#0A1628] mb-2">
+                    {r.title}
+                  </h3>
+                  <p className="text-slate-600 leading-relaxed text-sm sm:text-base">
+                    {r.desc}
+                  </p>
+                </div>
 
-          {[
-            {
-              title: "User Documentation",
-              desc: "Step‑by‑step guides for doctors, nurses, pharmacists, and administrators.",
-              icon: "📘",
-              link: "/docs"
-            },
-            {
-              title: "Installation Guide",
-              desc: "Everything you need to install and configure CentralCore EMR.",
-              icon: "⚙️",
-              link: "/docs/installation"
-            },
-            {
-              title: "API Reference",
-              desc: "Integrate CentralCore EMR with third‑party systems and hospital devices.",
-              icon: "🧩",
-              link: "/docs/api"
-            },
-            {
-              title: "Video Tutorials",
-              desc: "Learn how to use CentralCore EMR with easy‑to‑follow video lessons.",
-              icon: "🎥",
-              link: "/resources/videos"
-            },
-            {
-              title: "Support Center",
-              desc: "Get help, open tickets, and chat with our support team.",
-              icon: "🛠️",
-              link: "/support"
-            },
-            {
-              title: "Release Notes",
-              desc: "See what's new in the latest CentralCore EMR updates.",
-              icon: "📝",
-              link: "/resources/releases"
-            }
-          ].map((r, i) => (
-            <Link
-              key={i}
-              href={r.link}
-              className="bg-white/90 backdrop-blur-sm p-8 rounded-2xl shadow-lg border border-teal-200 hover:shadow-xl hover:scale-[1.02] transition-all"
-            >
-              <div className="text-5xl mb-4">{r.icon}</div>
-              <h3 className="text-2xl font-bold text-teal-800 mb-3">{r.title}</h3>
-              <p className="text-gray-700 leading-relaxed">{r.desc}</p>
-            </Link>
-          ))}
-
+                <span className="inline-block mt-6 text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                  Open resource &rarr;
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* CTA */}
-      <section className="py-24 px-6 md:px-10 bg-gradient-to-br from-teal-900 to-teal-800 text-white">
-        <div className="max-w-5xl mx-auto text-center space-y-10">
-          <h2 className="text-5xl md:text-6xl font-black tracking-tight">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-5xl mx-auto bg-slate-50 border border-slate-200 rounded-3xl p-8 sm:p-12 md:p-14 text-center space-y-7 shadow-2xs">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            Need Assistance?
+          </div>
+
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
             Need Help Getting Started?
           </h2>
 
-          <p className="text-xl md:text-2xl font-light max-w-3xl mx-auto">
-            Our support team is ready to assist you with installation, training, and troubleshooting.
+          <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+            Our support team is ready to assist you with installation, training,
+            and troubleshooting.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-6 justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
             <Link
               href="/support"
-              className="bg-yellow-400 text-teal-900 px-12 py-6 rounded-full text-2xl md:text-3xl font-bold shadow-2xl hover:bg-yellow-300 hover:scale-105 transition-all duration-300"
+              className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
             >
               Visit Support Center
             </Link>
 
             <Link
               href="/contact"
-              className="bg-white text-teal-900 px-12 py-6 rounded-full text-2xl md:text-3xl font-bold shadow-2xl hover:bg-gray-100 hover:scale-105 transition-all duration-300"
+              className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition text-center"
             >
               Contact Us
             </Link>

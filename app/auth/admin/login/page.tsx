@@ -36,44 +36,49 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-
-      {/* ⭐ GLOBAL NAVBAR */}
+    <div className="min-h-screen flex flex-col bg-slate-50 text-[#0A1628]">
+      {/* GLOBAL NAVBAR */}
       <Navbar />
 
-      {/* ⭐ HERO SECTION WITH BLUR BACKGROUND */}
-      <div className="relative w-full h-64 bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 flex items-center justify-center mt-16">
-        <div className="absolute inset-0 backdrop-blur-sm opacity-40"></div>
-
-        <h1 className="relative text-4xl md:text-5xl font-extrabold text-white drop-shadow-lg">
-          CentralCore Admin Portal
-        </h1>
+      {/* HERO SECTION */}
+      <div className="w-full bg-white border-b border-slate-200 mt-16 py-10 px-4">
+        <div className="max-w-4xl mx-auto text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Administration
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0A1628] m-0">
+            CentralCore Admin <span className="text-[#2563EB]">Portal</span>
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto m-0">
+            Sign in with your administrator credentials to manage organizations, licenses, billing, and support.
+          </p>
+        </div>
       </div>
 
-      {/* ⭐ LOGIN CARD */}
-      <main className="flex-grow flex items-start justify-center px-4 py-16">
-        <div className="w-full max-w-md bg-white/80 backdrop-blur-xl shadow-2xl rounded-2xl p-8 border border-slate-200">
-
-          <h2 className="text-2xl font-bold text-center text-slate-800 mb-6">
+      {/* LOGIN CARD */}
+      <main className="flex-grow flex items-start justify-center px-4 py-12 sm:py-16">
+        <div className="w-full max-w-md bg-white shadow-2xs rounded-3xl p-6 sm:p-8 border border-slate-200">
+          <h2 className="text-2xl font-extrabold text-center text-[#0A1628] mb-6 m-0">
             Admin Login
           </h2>
 
           {errorMsg && (
-            <p className="text-red-600 text-sm text-center mb-4">
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold text-center p-3.5 rounded-xl mb-4">
               {errorMsg}
-            </p>
+            </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-5">
-
             {/* EMAIL */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                 Email
               </label>
               <input
                 type="email"
-                className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500"
+                placeholder="admin@company.com"
+                className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
@@ -82,13 +87,14 @@ export default function AdminLoginPage() {
             </div>
 
             {/* PASSWORD */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                 Password
               </label>
               <input
                 type="password"
-                className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500"
+                placeholder="Enter your password"
+                className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
@@ -100,9 +106,9 @@ export default function AdminLoginPage() {
             <div className="text-right">
               <a
                 href="/auth/admin/forgot-password"
-                className="text-sm text-blue-600 hover:text-blue-800 underline"
+                className="text-xs font-bold text-[#2563EB] hover:underline"
               >
-                Forgot Password
+                Forgot Password?
               </a>
             </div>
 
@@ -110,10 +116,10 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-3 text-lg font-bold rounded-lg shadow-lg transition ${
+              className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
                 loading
-                  ? "bg-gray-400 cursor-not-allowed text-white"
-                  : "bg-blue-600 hover:bg-blue-700 text-white"
+                  ? "bg-slate-400 cursor-not-allowed text-white"
+                  : "bg-[#0A1628] hover:bg-slate-800 text-white"
               }`}
             >
               {loading ? "Logging in..." : "Login"}
@@ -121,15 +127,18 @@ export default function AdminLoginPage() {
           </form>
 
           {/* RETURN TO HOME */}
-          <p className="text-center text-sm text-slate-600 mt-4">
-            <a href="/" className="text-blue-600 hover:text-blue-800 underline">
+          <p className="text-center text-xs text-slate-600 mt-6 m-0">
+            <a
+              href="/"
+              className="font-bold text-[#2563EB] hover:underline"
+            >
               Return to Home Page
             </a>
           </p>
         </div>
       </main>
 
-      {/* ⭐ GLOBAL FOOTER */}
+      {/* GLOBAL FOOTER */}
       <Footer />
     </div>
   );

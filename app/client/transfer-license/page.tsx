@@ -20,7 +20,7 @@ export default function TransferLicensePage() {
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
-  // ⭐ Load all approved licenses for this user
+  // Load all approved licenses for this user
   useEffect(() => {
     async function loadLicenses() {
       try {
@@ -60,9 +60,9 @@ export default function TransferLicensePage() {
     }
 
     loadLicenses();
-  }, []);
+  }, [supabase]);
 
-  // ⭐ When user selects a different license from dropdown
+  // When user selects a different license from dropdown
   useEffect(() => {
     if (!selectedLicenseId) return;
 
@@ -115,126 +115,150 @@ export default function TransferLicensePage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-10">
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Transfer License
-      </h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-4xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Management
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Transfer <span className="text-[#2563EB]">License</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Move an approved license key to a new workstation using its generated Request-Key.
+            </p>
+          </div>
 
-      <form
-        onSubmit={handleTransfer}
-        className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-8"
-      >
-        {/* License Dropdown */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            Select License to Transfer
-          </label>
-
-          <select
-            className="w-full px-4 py-3 border rounded-lg shadow-sm bg-white"
-            value={selectedLicenseId}
-            onChange={(e) => setSelectedLicenseId(e.target.value)}
-          >
-            {licenses.length === 0 && (
-              <option>No approved licenses found</option>
-            )}
-
-            {licenses.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.productName} — {l.licenseKey}
-              </option>
-            ))}
-          </select>
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200 text-xs font-bold self-start sm:self-auto">
+            {autoLoading ? "Loading…" : `${licenses.length} Approved`}
+          </span>
         </div>
 
-        {/* Product Name */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            Product Name
-          </label>
-          <input
-            className="w-full px-4 py-3 border rounded-lg shadow-sm bg-slate-100"
-            value={productName}
-            readOnly
-          />
-        </div>
-
-        {/* Company Name */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            Company Name
-          </label>
-          <input
-            className="w-full px-4 py-3 border rounded-lg shadow-sm bg-slate-100"
-            value={companyName}
-            readOnly
-          />
-        </div>
-
-        {/* Old License Key */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            Old License Key
-          </label>
-          <input
-            className="w-full px-4 py-3 border rounded-lg shadow-sm font-mono bg-slate-100"
-            value={oldLicenseKey}
-            readOnly
-          />
-        </div>
-
-        {/* New Request Key */}
-        <div className="space-y-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            New Request-Key (from new computer)
-          </label>
-          <textarea
-            className="w-full px-4 py-3 border rounded-lg shadow-sm font-mono"
-            rows={5}
-            value={newRequestKey}
-            onChange={(e) => setNewRequestKey(e.target.value)}
-            placeholder="Paste the new machine's Request-Key..."
-          />
-        </div>
-
-        {/* Messages */}
-        {error && (
-          <p className="text-red-600 font-semibold bg-red-50 p-3 rounded-lg">
-            {error}
-          </p>
-        )}
-
-        {msg && (
-          <p className="text-green-700 font-semibold bg-green-50 p-3 rounded-lg">
-            {msg}
-          </p>
-        )}
-
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={loading}
-          className={`w-full py-4 text-lg font-bold rounded-xl shadow-lg transition ${
-            loading
-              ? "bg-gray-400 cursor-not-allowed text-white"
-              : "bg-gradient-to-r from-emerald-500 to-green-600 text-white hover:shadow-xl"
-          }`}
+        {/* Form Card */}
+        <form
+          onSubmit={handleTransfer}
+          className="bg-white rounded-3xl shadow-2xs border border-slate-200 p-6 sm:p-8 space-y-5"
         >
-          {loading ? "Submitting..." : "Submit Transfer Request"}
-        </button>
-      </form>
+          {/* License Dropdown */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Select License to Transfer
+            </label>
 
-      {/* Instruction Block */}
-      <div className="p-6 bg-gradient-to-r from-blue-50 to-purple-50 border border-slate-200 rounded-xl shadow space-y-3">
-        <h2 className="text-xl font-bold text-slate-700">Important Notes</h2>
+            <select
+              className="w-full px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white text-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              value={selectedLicenseId}
+              onChange={(e) => setSelectedLicenseId(e.target.value)}
+            >
+              {licenses.length === 0 && (
+                <option value="">No approved licenses found</option>
+              )}
 
-        <ul className="list-disc ml-6 text-slate-600 space-y-2">
-          <li>Select the correct license you want to transfer.</li>
-          <li>The Old License Key is automatically loaded based on your selection.</li>
-          <li>Generate a New Request-Key from the new computer.</li>
-          <li>Your request will be reviewed manually by an administrator.</li>
-          <li>You will receive a new license key via email once approved.</li>
-        </ul>
+              {licenses.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.productName} — {l.licenseKey}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Product Name */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Product Name
+            </label>
+            <input
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-semibold"
+              value={productName}
+              readOnly
+            />
+          </div>
+
+          {/* Company Name */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Company Name
+            </label>
+            <input
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-semibold"
+              value={companyName}
+              readOnly
+            />
+          </div>
+
+          {/* Old License Key */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Old License Key
+            </label>
+            <input
+              className="w-full px-4 py-3 text-xs border border-slate-200 rounded-xl font-mono bg-slate-100 text-slate-800"
+              value={oldLicenseKey}
+              readOnly
+            />
+          </div>
+
+          {/* New Request Key */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              New Request-Key (from new computer)
+            </label>
+            <textarea
+              className="w-full px-4 py-3 text-xs border border-slate-300 rounded-xl font-mono bg-white text-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              rows={5}
+              value={newRequestKey}
+              onChange={(e) => setNewRequestKey(e.target.value)}
+              placeholder="Paste the new machine's Request-Key..."
+            />
+          </div>
+
+          {/* Messages */}
+          {error && (
+            <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 p-3.5 rounded-xl m-0">
+              {error}
+            </p>
+          )}
+
+          {msg && (
+            <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl m-0">
+              {msg}
+            </p>
+          )}
+
+          {/* Submit */}
+          <button
+            type="submit"
+            disabled={loading}
+            className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
+              loading
+                ? "bg-slate-400 cursor-not-allowed text-white"
+                : "bg-[#2563EB] hover:bg-blue-700 text-white"
+            }`}
+          >
+            {loading ? "Submitting..." : "Submit Transfer Request"}
+          </button>
+        </form>
+
+        {/* Instruction Block */}
+        <div className="p-6 sm:p-8 bg-white border border-slate-200 rounded-3xl shadow-2xs space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            Transfer Guidelines
+          </div>
+          <h2 className="text-xl font-extrabold text-[#0A1628] m-0">
+            Important Notes
+          </h2>
+
+          <ul className="list-disc ml-5 text-sm text-slate-600 space-y-2 m-0">
+            <li>Select the correct license you want to transfer.</li>
+            <li>The Old License Key is automatically loaded based on your selection.</li>
+            <li>Generate a New Request-Key from the new computer.</li>
+            <li>Your request will be reviewed manually by an administrator.</li>
+            <li>You will receive a new license key via email once approved.</li>
+          </ul>
+        </div>
       </div>
     </div>
   );

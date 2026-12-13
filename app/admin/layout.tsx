@@ -50,22 +50,37 @@ const navItems: NavGroup[] = [
     section: "General",
     items: [{ label: "Dashboard", href: "/admin", icon: HomeIcon }],
   },
-
   {
-  section: "Licensing System",
-  items: [
-    { label: "License Overview", href: "/admin/license-overview", icon: ChartBarIcon },
-    { label: "Machine History", href: "/admin/machine-history", icon: WrenchScrewdriverIcon },
-    { label: "Active Licenses", href: "/admin/active-licenses", icon: KeyIcon },
-    { label: "License Requests", href: "/admin/license-requests", icon: ClipboardDocumentListIcon },
-
-    // ⭐ NEW ITEM ADDED HERE
-    { label: "License-Transfers", href: "/admin/license-transfers", icon: ClipboardDocumentCheckIcon },
-
-    { label: "Renewals", href: "/admin/renewals", icon: ClockIcon },
-  ],
-},
-
+    section: "Licensing System",
+    items: [
+      {
+        label: "License Overview",
+        href: "/admin/license-overview",
+        icon: ChartBarIcon,
+      },
+      {
+        label: "Machine History",
+        href: "/admin/machine-history",
+        icon: WrenchScrewdriverIcon,
+      },
+      {
+        label: "Active Licenses",
+        href: "/admin/active-licenses",
+        icon: KeyIcon,
+      },
+      {
+        label: "License Requests",
+        href: "/admin/license-requests",
+        icon: ClipboardDocumentListIcon,
+      },
+      {
+        label: "License-Transfers",
+        href: "/admin/license-transfers",
+        icon: ClipboardDocumentCheckIcon,
+      },
+      { label: "Renewals", href: "/admin/renewals", icon: ClockIcon },
+    ],
+  },
   {
     section: "Finance",
     items: [
@@ -73,33 +88,54 @@ const navItems: NavGroup[] = [
       { label: "Invoices", href: "/admin/invoices", icon: DocumentTextIcon },
     ],
   },
-
   {
     section: "Companies",
-    items: [{ label: "Companies", href: "/admin/company", icon: BuildingOfficeIcon }],
+    items: [
+      { label: "Companies", href: "/admin/company", icon: BuildingOfficeIcon },
+    ],
   },
-
   {
     section: "Support",
     items: [
-      { label: "Support Tickets", href: "/admin/support", icon: ChatBubbleLeftRightIcon },
-      { label: "Service Requests", href: "/admin/service-requests", icon: ClipboardDocumentCheckIcon },
+      {
+        label: "Support Tickets",
+        href: "/admin/support",
+        icon: ChatBubbleLeftRightIcon,
+      },
+      {
+        label: "Service Requests",
+        href: "/admin/service-requests",
+        icon: ClipboardDocumentCheckIcon,
+      },
     ],
   },
-
   {
     section: "Management",
     items: [
       { label: "Coupons", href: "/admin/coupons", icon: TagIcon },
-      { label: "Cron Logs", href: "/admin/cron-logs", icon: ClockIcon, roles: ["superadmin"] },
-      { label: "Users", href: "/admin/users", icon: UserGroupIcon, roles: ["superadmin"] },
+      {
+        label: "Cron Logs",
+        href: "/admin/cron-logs",
+        icon: ClockIcon,
+        roles: ["superadmin"],
+      },
+      {
+        label: "Users",
+        href: "/admin/users",
+        icon: UserGroupIcon,
+        roles: ["superadmin"],
+      },
     ],
   },
-
   {
     section: "Account",
     items: [
-      { label: "Logout", href: "/api/auth/admin-logout", icon: XMarkIcon, logout: true },
+      {
+        label: "Logout",
+        href: "/api/auth/admin-logout",
+        icon: XMarkIcon,
+        logout: true,
+      },
     ],
   },
 ];
@@ -128,30 +164,34 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-slate-100 to-slate-200">
-
+    <div className="min-h-screen flex bg-slate-50 text-[#0A1628]">
       {/* SIDEBAR (DESKTOP) */}
       <aside
-        className={`hidden md:flex flex-col border-r bg-white shadow-xl sticky top-0 h-screen transition-all duration-300
-          ${collapsed ? "w-20" : "w-64"}
-        `}
+        className={`hidden md:flex flex-col border-r border-slate-200 bg-white shadow-2xs sticky top-0 h-screen transition-all duration-300 ${
+          collapsed ? "w-20" : "w-64"
+        }`}
       >
         {/* HEADER */}
-        <div className="px-4 py-5 border-b flex items-center justify-between sticky top-0 bg-white z-20">
+        <div className="px-4 py-5 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-20">
           {!collapsed && (
             <div>
-              <h1 className="text-xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-[#2563EB] text-[10px] font-bold uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
                 CentralCore Admin
-              </h1>
-              <p className="text-xs text-slate-500">Management Console</p>
+              </span>
+              <p className="text-xs text-slate-500 mt-1 m-0">
+                Management Console
+              </p>
             </div>
           )}
 
           <button
+            type="button"
             onClick={() => setCollapsed(!collapsed)}
-            className="p-2 rounded-lg hover:bg-slate-100 transition"
+            aria-label="Toggle sidebar"
+            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 transition"
           >
-            <Bars3Icon className="w-6 h-6 text-slate-700" />
+            <Bars3Icon className="w-5 h-5 text-[#0A1628]" />
           </button>
         </div>
 
@@ -162,15 +202,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
             return (
               <div key={index} className="mb-2">
-
                 {/* SECTION HEADER */}
                 <button
+                  type="button"
                   onClick={() => toggleSection(group.section)}
-                  className="flex items-center justify-between w-full px-3 py-2 text-xs font-semibold text-slate-600 uppercase tracking-wide hover:bg-slate-100 rounded-lg transition"
+                  className="flex items-center justify-between w-full px-3 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-100 rounded-xl transition"
                 >
-                  <span>{group.section}</span>
+                  {!collapsed && <span>{group.section}</span>}
                   <ChevronDownIcon
-                    className={`w-4 h-4 transition-transform ${
+                    className={`w-4 h-4 text-slate-500 transition-transform ${
                       isOpen ? "rotate-180" : "rotate-0"
                     }`}
                   />
@@ -178,32 +218,34 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
                 {/* SECTION ITEMS */}
                 <div
-                  className={`overflow-hidden transition-all duration-300 ${
-                    isOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+                  className={`overflow-hidden transition-all duration-300 space-y-1 mt-1 ${
+                    isOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
                   }`}
                 >
                   {group.items
-                    .filter((item) => !item.roles || item.roles.includes(userRole))
+                    .filter(
+                      (item) => !item.roles || item.roles.includes(userRole)
+                    )
                     .map((item) => {
                       const active = isActive(item.href);
                       const Icon = item.icon;
 
                       const content = (
                         <div
-                          className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200
-                            ${
-                              active
-                                ? "bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg scale-[1.03]"
-                                : "text-slate-700 hover:bg-slate-100"
-                            }
-                          `}
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
+                            active
+                              ? "bg-[#0A1628] text-white shadow-2xs"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-[#0A1628]"
+                          }`}
                         >
                           <Icon
-                            className={`w-5 h-5 ${
-                              active ? "text-white" : "text-slate-600"
+                            className={`w-5 h-5 shrink-0 ${
+                              active ? "text-[#2563EB]" : "text-slate-500"
                             }`}
                           />
-                          {!collapsed && item.label}
+                          {!collapsed && (
+                            <span className="truncate">{item.label}</span>
+                          )}
                         </div>
                       );
 
@@ -237,71 +279,86 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       {/* MOBILE SIDEBAR */}
       {mobileOpen && (
-        <aside className="fixed inset-y-0 left-0 w-64 bg-white border-r shadow-2xl z-40 flex flex-col md:hidden animate-slideIn">
-          <div className="px-6 py-4 border-b flex justify-between items-center sticky top-0 bg-white">
-            <h1 className="text-lg font-bold text-slate-900">Admin Menu</h1>
-            <button onClick={() => setMobileOpen(false)}>
-              <XMarkIcon className="w-6 h-6 text-slate-700" />
+        <aside className="fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 shadow-2xl z-40 flex flex-col md:hidden">
+          <div className="px-5 py-4 border-b border-slate-200 flex justify-between items-center sticky top-0 bg-white">
+            <h1 className="text-base font-extrabold text-[#0A1628] m-0">
+              Admin Menu
+            </h1>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close mobile menu"
+              className="p-1.5 rounded-xl hover:bg-slate-100"
+            >
+              <XMarkIcon className="w-5 h-5 text-[#0A1628]" />
             </button>
           </div>
 
-          <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
+          <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
             {navItems.map((group, index) => (
               <div key={index}>
-                <div className="text-xs font-semibold text-slate-500 mt-4 mb-1 px-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mt-3 mb-1 px-3">
                   {group.section}
                 </div>
 
-                {group.items
-                  .filter((item) => !item.roles || item.roles.includes(userRole))
-                  .map((item) => {
-                    const active = isActive(item.href);
-                    const Icon = item.icon;
+                <div className="space-y-1">
+                  {group.items
+                    .filter(
+                      (item) => !item.roles || item.roles.includes(userRole)
+                    )
+                    .map((item) => {
+                      const active = isActive(item.href);
+                      const Icon = item.icon;
 
-                    if (item.logout) {
-                      return (
-                        <form
-                          key={item.href}
-                          action="/auth/admin/login"
-                          method="POST"
-                          className="w-full"
-                        >
-                          <button
-                            type="submit"
-                            onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm w-full text-left
-                              ${
-                                active
-                                  ? "bg-gradient-to-r from-purple-600 to-blue-600 text-white"
-                                  : "text-slate-700 hover:bg-slate-100"
-                              }
-                            `}
+                      if (item.logout) {
+                        return (
+                          <form
+                            key={item.href}
+                            action="/auth/admin/login"
+                            method="POST"
+                            className="w-full"
                           >
-                            <Icon className="w-5 h-5" />
-                            {item.label}
-                          </button>
-                        </form>
-                      );
-                    }
+                            <button
+                              type="submit"
+                              onClick={() => setMobileOpen(false)}
+                              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold w-full text-left transition ${
+                                active
+                                  ? "bg-[#0A1628] text-white"
+                                  : "text-slate-700 hover:bg-slate-100"
+                              }`}
+                            >
+                              <Icon
+                                className={`w-5 h-5 ${
+                                  active ? "text-[#2563EB]" : "text-slate-500"
+                                }`}
+                              />
+                              {item.label}
+                            </button>
+                          </form>
+                        );
+                      }
 
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition
-                          ${
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                             active
-                              ? "bg-gradient-to-r from-purple-600 to-blue-600 text-white"
+                              ? "bg-[#0A1628] text-white"
                               : "text-slate-700 hover:bg-slate-100"
-                          }
-                        `}
-                      >
-                        <Icon className="w-5 h-5" />
-                        {item.label}
-                      </Link>
-                    );
-                  })}
+                          }`}
+                        >
+                          <Icon
+                            className={`w-5 h-5 ${
+                              active ? "text-[#2563EB]" : "text-slate-500"
+                            }`}
+                          />
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                </div>
               </div>
             ))}
           </nav>
@@ -309,15 +366,22 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       )}
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col">
-        <header className="md:hidden p-4 flex justify-between items-center bg-white shadow">
-          <h1 className="text-lg font-bold text-slate-900">Admin</h1>
-          <button onClick={() => setMobileOpen(true)}>
-            <Bars3Icon className="w-7 h-7 text-slate-700" />
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="md:hidden px-4 py-3.5 flex justify-between items-center bg-white border-b border-slate-200 shadow-2xs sticky top-0 z-30">
+          <h1 className="text-base font-extrabold text-[#0A1628] m-0">
+            Admin
+          </h1>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open mobile menu"
+            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100"
+          >
+            <Bars3Icon className="w-5 h-5 text-[#0A1628]" />
           </button>
         </header>
 
-        <main className="p-6">{children}</main>
+        <main className="flex-1">{children}</main>
       </div>
     </div>
   );

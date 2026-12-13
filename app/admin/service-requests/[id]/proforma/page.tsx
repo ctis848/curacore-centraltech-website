@@ -67,7 +67,7 @@ export default function ProformaCreatePage() {
   };
 
   const submitProforma = async () => {
-    if (items.some(i => !i.name || i.amount <= 0)) {
+    if (items.some((i) => !i.name || i.amount <= 0)) {
       alert("Please fill all item fields correctly.");
       return;
     }
@@ -101,109 +101,139 @@ export default function ProformaCreatePage() {
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-xl text-slate-500 animate-pulse">
-        Loading...
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8 flex items-center justify-center">
+        <div className="bg-white border border-slate-200 rounded-2xl px-8 py-6 text-sm font-semibold text-slate-600 shadow-2xs">
+          Loading...
+        </div>
       </div>
     );
+  }
 
-  if (error)
+  if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-xl text-red-500">
-        {error}
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8 flex items-center justify-center">
+        <div className="bg-white border border-red-200 rounded-2xl px-8 py-6 text-sm font-bold text-red-700 shadow-2xs">
+          {error}
+        </div>
       </div>
     );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 to-slate-200 pt-24 pb-16 px-4 sm:px-8">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
-
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
         {/* HEADER */}
-        <div className="bg-gradient-to-r from-purple-700 to-pink-600 p-10 text-white">
-          <h1 className="text-4xl font-extrabold">Create Proforma Invoice</h1>
-          <p className="opacity-90 mt-2 text-lg">{request.companyName}</p>
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Service Billing
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Create Proforma <span className="text-[#2563EB]">Invoice</span>
+            </h1>
+            <p className="text-sm font-semibold text-slate-600 mt-1 m-0">
+              {request?.companyName}
+            </p>
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Items:</span>
+            <span>{items.length}</span>
+          </div>
         </div>
 
         {/* BODY */}
-        <div className="p-10 space-y-10">
-
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-6">
           {/* ITEM LIST */}
-          {items.map((item, index) => (
-            <div
-              key={index}
-              className="bg-slate-100 p-6 rounded-xl shadow-sm border border-slate-200 space-y-4 animate-fadeIn"
-            >
-              <div className="flex justify-between items-center">
-                <h3 className="font-bold text-slate-700">Item {index + 1}</h3>
+          <div className="space-y-4">
+            {items.map((item, index) => (
+              <div
+                key={index}
+                className="bg-slate-50 p-5 sm:p-6 rounded-2xl shadow-2xs border border-slate-200 space-y-4"
+              >
+                <div className="flex justify-between items-center">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 m-0">
+                    Item {index + 1}
+                  </h3>
 
-                {items.length > 1 && (
-                  <button
-                    onClick={() => removeItem(index)}
-                    className="text-red-600 hover:text-red-800 transition"
-                  >
-                    <FiTrash2 size={20} />
-                  </button>
-                )}
-              </div>
-
-              <input
-                type="text"
-                placeholder="Item name"
-                value={item.name}
-                onChange={(e) => updateItem(index, "name", e.target.value)}
-                className="w-full p-3 rounded-lg border focus:ring-2 focus:ring-purple-500 outline-none"
-              />
-
-              <div className="flex gap-4">
-                <input
-                  type="number"
-                  placeholder="Qty"
-                  value={item.qty}
-                  onChange={(e) =>
-                    updateItem(index, "qty", Number(e.target.value))
-                  }
-                  className="w-1/3 p-3 rounded-lg border focus:ring-2 focus:ring-purple-500 outline-none"
-                />
+                  {items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeItem(index)}
+                      aria-label={`Remove item ${index + 1}`}
+                      className="p-1.5 rounded-full text-red-600 hover:bg-red-50 hover:text-red-800 transition"
+                    >
+                      <FiTrash2 size={16} />
+                    </button>
+                  )}
+                </div>
 
                 <input
-                  type="number"
-                  placeholder="Amount"
-                  value={item.amount}
-                  onChange={(e) =>
-                    updateItem(index, "amount", Number(e.target.value))
-                  }
-                  className="w-2/3 p-3 rounded-lg border focus:ring-2 focus:ring-purple-500 outline-none"
+                  type="text"
+                  placeholder="Item name"
+                  value={item.name}
+                  onChange={(e) => updateItem(index, "name", e.target.value)}
+                  className="w-full px-4 py-3 text-sm bg-white text-[#0A1628] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 />
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <input
+                    type="number"
+                    placeholder="Qty"
+                    value={item.qty}
+                    onChange={(e) =>
+                      updateItem(index, "qty", Number(e.target.value))
+                    }
+                    className="w-full px-4 py-3 text-sm bg-white text-[#0A1628] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  />
+
+                  <input
+                    type="number"
+                    placeholder="Amount"
+                    value={item.amount}
+                    onChange={(e) =>
+                      updateItem(index, "amount", Number(e.target.value))
+                    }
+                    className="sm:col-span-2 w-full px-4 py-3 text-sm bg-white text-[#0A1628] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
 
           {/* ADD ITEM BUTTON */}
           <button
+            type="button"
             onClick={addItem}
-            className="flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:scale-[1.03] hover:bg-indigo-700 transition"
+            className="inline-flex items-center gap-2 bg-[#0A1628] text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-2xs hover:bg-slate-800 transition"
           >
-            <FiPlus size={20} /> Add Item
+            <FiPlus size={16} /> Add Item
           </button>
 
           {/* TOTALS */}
-          <div className="bg-slate-100 p-6 rounded-xl shadow-sm border border-slate-200 space-y-2 text-lg">
-            <p>
-              <strong>Subtotal:</strong> ₦{subtotal.toLocaleString()}
+          <div className="bg-slate-50 p-5 sm:p-6 rounded-2xl shadow-2xs border border-slate-200 space-y-2 text-sm text-slate-700">
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Subtotal:</strong> ₦
+              {subtotal.toLocaleString()}
             </p>
-            <p>
-              <strong>VAT (7.5%):</strong> ₦{vat.toLocaleString()}
+            <p className="m-0">
+              <strong className="text-[#0A1628]">VAT (7.5%):</strong> ₦
+              {vat.toLocaleString()}
             </p>
-            <p className="text-2xl font-bold text-slate-800">
-              <strong>Total:</strong> ₦{total.toLocaleString()}
+            <p className="text-2xl font-extrabold text-[#0A1628] pt-1 m-0">
+              Total:{" "}
+              <span className="text-[#2563EB]">₦{total.toLocaleString()}</span>
             </p>
           </div>
 
           {/* SUBMIT BUTTON */}
           <button
+            type="button"
             onClick={submitProforma}
-            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-5 rounded-xl text-xl font-bold shadow-lg hover:scale-[1.02] transition"
+            className="w-full bg-[#2563EB] hover:bg-blue-700 text-white py-3.5 px-6 rounded-full text-sm font-bold shadow-2xs transition"
           >
             Send Proforma Invoice
           </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
@@ -19,7 +20,13 @@ interface CompanyWithUsage extends Company {
   usage_percent: number;
 }
 
-type SortColumn = "name" | "license_count" | "active_machines" | "free_licenses" | "usage_percent" | "created_at";
+type SortColumn =
+  | "name"
+  | "license_count"
+  | "active_machines"
+  | "free_licenses"
+  | "usage_percent"
+  | "created_at";
 type SortDirection = "asc" | "desc";
 
 export default function AdminLicenseOverviewPage() {
@@ -34,8 +41,6 @@ export default function AdminLicenseOverviewPage() {
 
   const [page, setPage] = useState(1);
   const pageSize = 12;
-
-  const [selected, setSelected] = useState<CompanyWithUsage | null>(null);
 
   useEffect(() => {
     loadData();
@@ -65,7 +70,10 @@ export default function AdminLicenseOverviewPage() {
       companiesData?.map((c) => {
         const active = usageMap[c.id] || 0;
         const free = c.license_count - active;
-        const percent = c.license_count === 0 ? 0 : Math.round((active / c.license_count) * 100);
+        const percent =
+          c.license_count === 0
+            ? 0
+            : Math.round((active / c.license_count) * 100);
 
         return {
           ...c,
@@ -138,8 +146,9 @@ export default function AdminLicenseOverviewPage() {
       new Date(c.created_at).toLocaleString(),
     ]);
 
-    const csv =
-      [headers.join(","), ...rowsCSV.map((r) => r.join(","))].join("\n");
+    const csv = [headers.join(","), ...rowsCSV.map((r) => r.join(","))].join(
+      "\n"
+    );
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -188,145 +197,184 @@ export default function AdminLicenseOverviewPage() {
     doc.save("license_overview.pdf");
   }
 
-  if (loading)
+  if (loading) {
     return (
-      <p className="p-6 text-lg text-slate-600 animate-pulse">
-        Loading license overview…
-      </p>
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-7xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+          Loading license overview…
+        </div>
+      </div>
     );
+  }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Utilization
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              License <span className="text-[#2563EB]">Overview</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Monitor allocated licenses, active workstations, available capacity, and utilization rates.
+            </p>
+          </div>
 
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        License Overview
-      </h1>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Companies:</span>
+            <span>{processed.length}</span>
+          </div>
+        </div>
 
-      {/* SEARCH BAR */}
-      <div className="p-6 bg-white rounded-xl shadow-md border border-slate-200">
-        <input
-          type="text"
-          placeholder="🔍 Search companies..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-        />
-      </div>
+        {/* SEARCH & EXPORT BAR */}
+        <div className="p-4 sm:p-5 bg-white rounded-2xl shadow-2xs border border-slate-200 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          <input
+            type="text"
+            placeholder="Search companies..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="flex-1 px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
 
-      {/* EXPORT BUTTONS */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={exportCSV}
-          className="px-5 py-3 rounded-lg bg-slate-800 text-white font-semibold shadow hover:brightness-110"
-        >
-          Export CSV
-        </button>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={exportCSV}
+              className="px-4 py-2.5 rounded-full bg-[#0A1628] text-white text-xs font-bold hover:bg-slate-800 transition"
+            >
+              Export CSV
+            </button>
 
-        <button
-          onClick={exportExcel}
-          className="px-5 py-3 rounded-lg bg-green-600 text-white font-semibold shadow hover:brightness-110"
-        >
-          Export Excel
-        </button>
+            <button
+              type="button"
+              onClick={exportExcel}
+              className="px-4 py-2.5 rounded-full bg-[#2563EB] text-white text-xs font-bold hover:bg-blue-700 transition"
+            >
+              Export Excel
+            </button>
 
-        <button
-          onClick={exportPDF}
-          className="px-5 py-3 rounded-lg bg-red-600 text-white font-semibold shadow hover:brightness-110"
-        >
-          Export PDF
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={exportPDF}
+              className="px-4 py-2.5 rounded-full border border-slate-300 bg-white text-[#0A1628] text-xs font-bold hover:bg-slate-100 transition"
+            >
+              Export PDF
+            </button>
+          </div>
+        </div>
 
-      {/* TABLE */}
-      <div className="overflow-x-auto bg-white rounded-xl shadow-lg border border-slate-200">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gradient-to-r from-purple-200 to-blue-200 text-slate-700">
-            <tr>
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("name")}
-              >
-                Company{getSortIcon("name")}
-              </th>
+        {/* TABLE */}
+        <div className="overflow-x-auto bg-white rounded-2xl shadow-2xs border border-slate-200">
+          <table className="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("name")}
+                >
+                  Company{getSortIcon("name")}
+                </th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("license_count")}
-              >
-                Total Licenses{getSortIcon("license_count")}
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("license_count")}
+                >
+                  Total Licenses{getSortIcon("license_count")}
+                </th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("active_machines")}
-              >
-                Active Machines{getSortIcon("active_machines")}
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("active_machines")}
+                >
+                  Active Machines{getSortIcon("active_machines")}
+                </th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("free_licenses")}
-              >
-                Free Licenses{getSortIcon("free_licenses")}
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("free_licenses")}
+                >
+                  Free Licenses{getSortIcon("free_licenses")}
+                </th>
 
-              <th
-                className="px-4 py-3 text-left font-semibold cursor-pointer"
-                onClick={() => handleSort("usage_percent")}
-              >
-                Usage %{getSortIcon("usage_percent")}
-              </th>
+                <th
+                  className="px-4 py-3.5 font-bold cursor-pointer select-none"
+                  onClick={() => handleSort("usage_percent")}
+                >
+                  Usage %{getSortIcon("usage_percent")}
+                </th>
 
-              <th className="px-4 py-3 text-left font-semibold">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {paginated.map((c) => (
-              <tr key={c.id} className="border-b hover:bg-slate-50 transition">
-                <td className="px-4 py-3">{c.name}</td>
-                <td className="px-4 py-3">{c.license_count}</td>
-                <td className="px-4 py-3">{c.active_machines}</td>
-                <td className="px-4 py-3">{c.free_licenses}</td>
-                <td className="px-4 py-3">{c.usage_percent}%</td>
-
-                <td className="px-4 py-3">
-                  <a
-                    href={`/admin/company/${c.id}/machines`}
-                    className="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
-                  >
-                    View Machines
-                  </a>
-                </td>
+                <th className="px-4 py-3.5 font-bold">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+
+            <tbody className="divide-y divide-slate-200">
+              {paginated.map((c) => (
+                <tr key={c.id} className="hover:bg-slate-50/80 transition">
+                  <td className="px-4 py-3.5 font-bold text-[#0A1628]">
+                    {c.name}
+                  </td>
+                  <td className="px-4 py-3.5 font-semibold text-slate-800">
+                    {c.license_count}
+                  </td>
+                  <td className="px-4 py-3.5 text-slate-700">
+                    {c.active_machines}
+                  </td>
+                  <td className="px-4 py-3.5 text-slate-700">
+                    {c.free_licenses}
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200">
+                      {c.usage_percent}%
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <Link
+                      href={`/admin/company/${c.id}/machines`}
+                      className="inline-flex items-center px-3.5 py-1.5 bg-[#0A1628] text-white rounded-full hover:bg-slate-800 text-xs font-bold transition"
+                    >
+                      View Machines
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* PAGINATION */}
+        <div className="flex justify-between items-center pt-2">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Previous
+          </button>
+
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Next
+          </button>
+        </div>
       </div>
-
-      {/* PAGINATION */}
-      <div className="flex justify-between items-center mt-6">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300 transition"
-        >
-          Previous
-        </button>
-
-        <span className="text-sm font-semibold">
-          Page {currentPage} of {totalPages}
-        </span>
-
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300 transition"
-        >
-          Next
-        </button>
-      </div>
-
     </div>
   );
 }

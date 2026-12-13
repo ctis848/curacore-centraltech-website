@@ -19,10 +19,13 @@ export default function AdminLicensePurchasesPage() {
 
   async function loadPurchases() {
     setLoading(true);
-    const res = await fetch("/api/admin/license-purchases");
-    const json = await res.json();
-    setPurchases(json.purchases || []);
-    setLoading(false);
+    try {
+      const res = await fetch("/api/admin/license-purchases");
+      const json = await res.json();
+      setPurchases(json.purchases || []);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -30,46 +33,71 @@ export default function AdminLicensePurchasesPage() {
   }, []);
 
   return (
-    <div className="space-y-8">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="max-w-7xl mx-auto p-6 sm:p-8 space-y-6">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Revenue
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              License <span className="text-[#2563EB]">Purchases</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              All license purchases from card, transfer &amp; DVA.
+            </p>
+          </div>
 
-      {/* HEADER */}
-      <div className="bg-gradient-to-r from-teal-600 to-blue-600 text-white p-6 rounded-2xl shadow-xl">
-        <h1 className="text-3xl font-extrabold">License Purchases</h1>
-        <p className="opacity-90">All license purchases from card, transfer & DVA</p>
-      </div>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Total Purchases:</span>
+            <span>{purchases.length}</span>
+          </div>
+        </div>
 
-      {loading && <p className="text-slate-600">Loading...</p>}
+        {loading && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading...
+          </div>
+        )}
 
-      {!loading && purchases.length === 0 && (
-        <p className="text-slate-500">No purchases found.</p>
-      )}
+        {!loading && purchases.length === 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-500 shadow-2xs">
+            No purchases found.
+          </div>
+        )}
 
-      {!loading && purchases.length > 0 && (
-        <div className="space-y-4">
-          {purchases.map((p) => (
-            <div
-              key={p.id}
-              className="bg-white/80 backdrop-blur-xl border border-slate-200 rounded-2xl p-5 shadow-lg hover:shadow-2xl transition-all duration-300 flex justify-between items-center"
-            >
-              <div>
-                <p className="text-lg font-semibold text-slate-900">
-                  {p.plan} — {p.quantity} license(s)
-                </p>
-                <p className="text-sm text-slate-600">
-                  Ref: {p.reference} • {p.channel}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {new Date(p.created_at).toLocaleString()}
+        {!loading && purchases.length > 0 && (
+          <div className="space-y-4">
+            {purchases.map((p) => (
+              <div
+                key={p.id}
+                className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs hover:border-blue-300 transition flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4"
+              >
+                <div>
+                  <p className="text-lg font-bold text-[#0A1628] m-0">
+                    {p.plan} — {p.quantity} license(s)
+                  </p>
+                  <p className="text-sm text-slate-600 mt-1 m-0">
+                    Ref: <span className="font-mono text-[#0A1628]">{p.reference}</span> &bull;{" "}
+                    <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200">
+                      {p.channel}
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1.5 m-0">
+                    {new Date(p.created_at).toLocaleString()}
+                  </p>
+                </div>
+
+                <p className="text-xl font-extrabold text-[#0A1628] m-0 shrink-0">
+                  ₦{p.amount.toLocaleString()}
                 </p>
               </div>
-
-              <p className="text-xl font-bold text-emerald-700">
-                ₦{p.amount.toLocaleString()}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

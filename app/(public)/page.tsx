@@ -1,110 +1,209 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
-import Link from 'next/link';
-import Image from 'next/image';
-import EnhancedTestimonials from '@/components/EnhancedTestimonials';
+import Link from "next/link";
+import Image from "next/image";
+import EnhancedTestimonials from "@/components/EnhancedTestimonials";
 import EMRCarousel from "@/components/EMRCarousel";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
+type CurrencyCode = "NGN" | "USD";
+const NGN_PER_USD = 1600;
+
+function detectLocalCurrency(): CurrencyCode {
+  if (typeof window === "undefined") return "NGN";
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const locale = (navigator.language || "").toLowerCase();
+    if (
+      timeZone.toLowerCase().includes("lagos") ||
+      timeZone.toLowerCase().includes("africa/") ||
+      locale.endsWith("-ng") ||
+      !locale.endsWith("-us")
+    ) {
+      return "NGN";
+    }
+    return "USD";
+  } catch {
+    return "NGN";
+  }
+}
+
 export default function HomePage() {
+  const [currency, setCurrency] = useState<CurrencyCode>("NGN");
+
+  useEffect(() => {
+    setCurrency(detectLocalCurrency());
+  }, []);
+
+  const formatRate = (usd: number) =>
+    currency === "NGN"
+      ? `₦${Math.round(usd * NGN_PER_USD).toLocaleString("en-NG")}`
+      : `$${usd}`;
+
+  const features = [
+    {
+      title: "Smart Patient Records",
+      desc: "Access AI-enhanced patient histories with instant visibility into vitals, diagnostics, and treatment timelines.",
+      icon: "🩺",
+      tag: "Clinical EMR",
+    },
+    {
+      title: "Integrated Pharmacy",
+      desc: "A synchronized pharmacy engine that automates prescriptions, stock intelligence, and medication safety workflows.",
+      icon: "💊",
+      tag: "Pharmacy",
+    },
+    {
+      title: "Laboratory Automation",
+      desc: "Accelerated diagnostics with automated lab workflows and real-time result delivery into patient charts.",
+      icon: "🧪",
+      tag: "LIS Lab",
+    },
+    {
+      title: "Hospital Surveillance",
+      desc: "Unified CCTV monitoring embedded directly into your hospital dashboard for proactive operational oversight.",
+      icon: "📹",
+      tag: "Surveillance",
+    },
+    {
+      title: "Nurse Call System",
+      desc: "An intelligent nurse-call network enabling faster patient response and optimized ward coordination.",
+      icon: "🔔",
+      tag: "Nurse Call",
+    },
+    {
+      title: "Digital Signage",
+      desc: "Dynamic hospital-wide displays for patient queues, announcements, and real-time service updates.",
+      icon: "🖥️",
+      tag: "Digital Signage",
+    },
+  ];
+
   return (
     <>
       <Navbar />
 
-      <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
-
+      <div className="min-h-screen flex flex-col bg-white text-[#0A1628]">
         {/* HERO */}
-        <section className="relative min-h-[80vh] sm:h-[90vh] w-full overflow-hidden pt-24 sm:pt-32">
-          <Image
-            src="/hospital-bg.jpg"
-            alt="Modern hospital background for CentralCore EMR"
-            fill
-            priority
-            className="object-cover object-center brightness-[0.85] sm:scale-110 animate-[heroZoom_12s_ease-in-out_infinite]"
-          />
+        <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-14 md:pt-24 md:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold tracking-wider uppercase">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              Healthcare, Connected &bull; {currency}
+            </div>
 
-          <div className="absolute inset-0 bg-gradient-to-b from-teal-900/90 via-teal-900/70 to-teal-900/40 backdrop-blur-[3px]" />
-
-          <div className="relative z-10 h-full flex flex-col justify-center items-center text-center text-white px-4 sm:px-6">
-            <h1 className="text-4xl sm:text-5xl md:text-7xl font-black mb-4 sm:mb-6 tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
-              The Future of Hospital Intelligence
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#0A1628]">
+              The Future of{" "}
+              <span className="text-[#2563EB]">Hospital Intelligence.</span>
             </h1>
 
-            <p className="text-lg sm:text-2xl md:text-4xl mb-8 sm:mb-10 font-light max-w-3xl sm:max-w-4xl leading-snug opacity-95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.4)]">
-              CentralCore EMR — a next‑generation clinical ecosystem engineered to elevate patient care,
-              streamline operations, and power the modern digital hospital.
+            <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
+              CentralCore EMR — a next-generation clinical ecosystem engineered to
+              elevate patient care, streamline operations, and power the modern
+              digital hospital.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 md:gap-8 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3.5 pt-1">
               <Link
-                href="/buy"
-                className="bg-yellow-400 text-teal-900 px-8 py-4 sm:px-10 sm:py-5 md:px-12 md:py-6 rounded-full text-lg sm:text-xl md:text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:bg-yellow-300 hover:scale-105 transition-all duration-300 text-center"
+                href={`/buy?currency=${currency}`}
+                className="bg-[#0A1628] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition text-center"
               >
-                Buy License — Begin Your Digital Transformation
+                Buy License ({formatRate(5)}/mo+)
               </Link>
 
               <Link
                 href="/products"
-                className="bg-white/20 backdrop-blur-md text-white border-2 border-white/40 px-8 py-4 sm:px-10 sm:py-5 md:px-12 md:py-6 rounded-full text-lg sm:text-xl md:text-2xl font-bold shadow-[0_10px_25px_rgba(255,255,255,0.15)] hover:bg-white/30 hover:scale-105 transition-all duration-300 text-center"
+                className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition text-center"
               >
                 Discover the Technology
               </Link>
 
               <Link
                 href="/download"
-                className="bg-teal-500 text-white px-8 py-4 sm:px-10 sm:py-5 md:px-12 md:py-6 rounded-full text-lg sm:text-xl md:text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,0.3)] hover:bg-teal-600 hover:scale-105 transition-all duration-300 text-center"
+                className="bg-[#2563EB] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
               >
                 Experience the EMR App
               </Link>
             </div>
           </div>
+
+          <div className="lg:col-span-6">
+            <div className="relative h-[300px] sm:h-[360px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
+              <Image
+                src="/hero-clinician.png"
+                alt="Clinician reviewing patient care on CentralCore EMR"
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover object-top"
+              />
+            </div>
+          </div>
         </section>
 
         {/* FEATURES PREVIEW */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-10 max-w-7xl mx-auto space-y-10 sm:space-y-12">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-teal-800 dark:text-teal-300 text-center">
-            Why Hospitals Choose CentralCore EMR
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-10">
-            {[
-              { title: "Smart Patient Records", desc: "Access AI‑enhanced patient histories with instant visibility into vitals, diagnostics, and treatment timelines.", icon: "🩺" },
-              { title: "Integrated Pharmacy", desc: "A synchronized pharmacy engine that automates prescriptions, stock intelligence, and medication safety workflows.", icon: "💊" },
-              { title: "Laboratory Automation", desc: "Accelerated diagnostics with automated lab workflows and real‑time result delivery into patient charts.", icon: "🧪" },
-              { title: "Hospital Surveillance", desc: "Unified CCTV monitoring embedded directly into your hospital dashboard for proactive operational oversight.", icon: "📹" },
-              { title: "Nurse Call System", desc: "An intelligent nurse‑call network enabling faster patient response and optimized ward coordination.", icon: "🔔" },
-              { title: "Digital Signage", desc: "Dynamic hospital‑wide displays for patient queues, announcements, and real‑time service updates.", icon: "🖥️" }
-            ].map((f, i) => (
-              <div
-                key={i}
-                className="bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-xl border border-teal-200 dark:border-gray-700 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
-              >
-                <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">{f.icon}</div>
-                <h3 className="text-xl sm:text-2xl font-bold text-teal-800 dark:text-teal-300 mb-2 sm:mb-3">{f.title}</h3>
-                <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-sm sm:text-base">{f.desc}</p>
+        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50 border-y border-slate-200/80">
+          <div className="max-w-7xl mx-auto space-y-12">
+            <div className="text-center max-w-3xl mx-auto space-y-3">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+                Core Capabilities
               </div>
-            ))}
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
+                Why Hospitals Choose CentralCore EMR
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+              {features.map((f, i) => (
+                <div
+                  key={i}
+                  className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 transition flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <span className="text-3xl sm:text-4xl">{f.icon}</span>
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB]">
+                        {f.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-xl font-bold text-[#0A1628] mb-2">
+                      {f.title}
+                    </h3>
+                    <p className="text-slate-600 leading-relaxed text-sm sm:text-base">
+                      {f.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
         {/* EMR CAROUSEL SECTION */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-10 bg-white dark:bg-gray-800">
+        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
           <div className="max-w-7xl mx-auto">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-teal-800 dark:text-teal-300 text-center mb-4 sm:mb-6">
-              CentralCore EMR — Live Preview
-            </h2>
-
-            <p className="text-center text-gray-700 dark:text-gray-300 max-w-3xl mx-auto text-base sm:text-lg md:text-xl mb-10 sm:mb-14">
-              An immersive, high‑definition showcase of CentralCore EMR — revealing refined clinical workflows,
-              intelligent real‑time dashboards, and a seamless patient‑care ecosystem engineered for
-              next‑generation hospitals.
-            </p>
+            <div className="text-center max-w-3xl mx-auto space-y-4 mb-10 sm:mb-12">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+                Interactive Showcase
+              </div>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
+                CentralCore EMR — Live Preview
+              </h2>
+              <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
+                An immersive showcase of CentralCore EMR — revealing clinical
+                workflows, real-time dashboards, and a connected patient-care
+                ecosystem engineered for modern hospitals.
+              </p>
+            </div>
 
             <EMRCarousel />
 
-            <div className="text-center mt-10 sm:mt-14">
+            <div className="text-center mt-10 sm:mt-12">
               <Link
                 href="/products"
-                className="inline-block px-8 sm:px-10 py-3 sm:py-4 bg-teal-600 text-white rounded-full text-lg sm:text-xl font-bold shadow-lg hover:bg-teal-700 hover:scale-105 transition-all duration-300"
+                className="inline-block px-8 py-3.5 bg-[#0A1628] text-white rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition"
               >
                 Explore Full EMR Features
               </Link>
@@ -113,28 +212,33 @@ export default function HomePage() {
         </section>
 
         {/* CTA SECTION */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-10 bg-gradient-to-br from-teal-900 to-teal-800 text-white">
-          <div className="max-w-5xl mx-auto text-center space-y-8 sm:space-y-10">
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight">
+        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50 border-t border-slate-200/80">
+          <div className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 md:p-14 text-center space-y-7 shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              Ready to Deploy ({currency})
+            </div>
+
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-[#0A1628]">
               Transform Your Hospital Into a Smart Healthcare Institution
             </h2>
 
-            <p className="text-lg sm:text-xl md:text-2xl font-light max-w-3xl mx-auto opacity-90">
-              CentralCore EMR empowers your team with intelligent automation, real‑time insights,
-              and a seamless digital workflow designed for excellence in patient care.
+            <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
+              CentralCore EMR empowers your team with intelligent automation,
+              real-time insights, and a seamless digital workflow designed for
+              excellence in patient care.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
               <Link
-                href="/buy"
-                className="bg-yellow-400 text-teal-900 px-10 sm:px-12 py-5 sm:py-6 rounded-full text-xl sm:text-2xl md:text-3xl font-bold shadow-[0_10px_30px_rgba(0,0,0,0.4)] hover:bg-yellow-300 hover:scale-105 transition-all duration-300 text-center"
+                href={`/buy?currency=${currency}`}
+                className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
               >
                 Begin Your Digital Transformation
               </Link>
 
               <Link
                 href="/download"
-                className="bg-white text-teal-900 px-10 sm:px-12 py-5 sm:py-6 rounded-full text-xl sm:text-2xl md:text-3xl font-bold shadow-[0_10px_30px_rgba(0,0,0,0.4)] hover:bg-gray-100 hover:scale-105 transition-all duration-300 text-center"
+                className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition text-center"
               >
                 Get the EMR App
               </Link>
@@ -143,17 +247,24 @@ export default function HomePage() {
         </section>
 
         {/* TESTIMONIALS */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-10 bg-gray-50 dark:bg-gray-900">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-teal-800 dark:text-teal-300 text-center mb-4 sm:mb-6">
-            Trusted by Forward‑Thinking Hospitals
-          </h2>
+        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-200/80">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center max-w-3xl mx-auto space-y-4 mb-10 sm:mb-12">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+                Customer Proof
+              </div>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
+                Trusted by Forward-Thinking Hospitals
+              </h2>
+              <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
+                Discover how CentralCore EMR is transforming clinical efficiency,
+                elevating patient outcomes, and redefining digital healthcare
+                across leading medical institutions.
+              </p>
+            </div>
 
-          <p className="text-center text-gray-700 dark:text-gray-300 max-w-3xl mx-auto text-base sm:text-lg md:text-xl mb-10 sm:mb-14">
-            Discover how CentralCore EMR is transforming clinical efficiency, elevating patient outcomes,
-            and redefining digital healthcare across leading medical institutions.
-          </p>
-
-          <EnhancedTestimonials />
+            <EnhancedTestimonials />
+          </div>
         </section>
       </div>
 

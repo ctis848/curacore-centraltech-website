@@ -22,7 +22,7 @@ export default function PayInvoicePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  // ⭐ Extract ID safely once
+  // Extract ID safely once
   const invoiceId = params?.id ?? null;
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function PayInvoicePage() {
           return;
         }
 
-        // Ensure invoice belongs to logged‑in user
+        // Ensure invoice belongs to logged-in user
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -69,20 +69,38 @@ export default function PayInvoicePage() {
   }, [invoiceId, router, supabase]);
 
   if (loading) {
-    return <p className="text-slate-500">Loading invoice…</p>;
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-600 shadow-2xs">
+          Loading invoice…
+        </div>
+      </div>
+    );
   }
 
   if (notFound || !invoice) {
     return (
-      <div className="space-y-3">
-        <h1 className="text-xl font-semibold text-slate-900">Invoice Not Found</h1>
-        <p className="text-slate-600">This invoice does not exist or is not accessible.</p>
-        <button
-          onClick={() => router.push("/client/invoice-history")}
-          className="rounded bg-blue-600 px-4 py-2 text-white"
-        >
-          Back to Invoices
-        </button>
+      <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+        <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xs space-y-4">
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+            Not Found
+          </span>
+          <h1 className="text-2xl font-extrabold text-[#0A1628] m-0">
+            Invoice Not Found
+          </h1>
+          <p className="text-sm text-slate-600 m-0">
+            This invoice does not exist or is not accessible.
+          </p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => router.push("/client/invoice-history")}
+              className="rounded-full bg-[#0A1628] px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-2xs"
+            >
+              Back to Invoices
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -91,49 +109,70 @@ export default function PayInvoicePage() {
     window.location.href = `/api/payments/checkout?invoiceId=${invoice.id}`;
   };
 
+  const statusBadgeClass =
+    invoice.status === "PAID"
+      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+      : invoice.status === "OVERDUE"
+      ? "bg-red-50 text-red-700 border-red-200"
+      : "bg-amber-50 text-amber-800 border-amber-200";
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Pay Invoice</h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xs">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Checkout
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+            Pay <span className="text-[#2563EB]">Invoice</span>
+          </h1>
+        </div>
 
-      <div className="rounded-lg border bg-white p-4 shadow-sm space-y-2">
-        <p className="font-medium">Invoice ID: {invoice.id}</p>
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-2xs space-y-6">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-3 text-sm text-slate-700">
+            <p className="m-0 break-all">
+              <strong className="text-[#0A1628]">Invoice ID:</strong>{" "}
+              <span className="font-mono text-xs font-bold text-[#0A1628]">
+                {invoice.id}
+              </span>
+            </p>
 
-        <p>
-          Amount:{" "}
-          <span className="font-semibold">
-            {invoice.currency || "₦"}{" "}
-            {invoice.amount.toLocaleString(undefined, {
-              minimumFractionDigits: 2,
-            })}
-          </span>
-        </p>
+            <p className="m-0">
+              <strong className="text-[#0A1628]">Amount:</strong>{" "}
+              <span className="text-lg font-extrabold text-[#0A1628]">
+                {invoice.currency || "₦"}{" "}
+                {invoice.amount.toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                })}
+              </span>
+            </p>
 
-        <p>
-          Status:{" "}
-          <span
-            className={`font-semibold ${
-              invoice.status === "PAID"
-                ? "text-green-600"
-                : invoice.status === "OVERDUE"
-                ? "text-red-600"
-                : "text-amber-600"
-            }`}
-          >
-            {invoice.status}
-          </span>
-        </p>
+            <p className="m-0 flex items-center gap-2">
+              <strong className="text-[#0A1628]">Status:</strong>
+              <span
+                className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold border ${statusBadgeClass}`}
+              >
+                {invoice.status}
+              </span>
+            </p>
+          </div>
+
+          {invoice.status === "PAID" ? (
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+              This invoice is already paid.
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePay}
+              className="rounded-full bg-[#2563EB] px-6 py-3 text-xs font-bold text-white hover:bg-blue-700 transition shadow-2xs"
+            >
+              Proceed to Payment
+            </button>
+          )}
+        </div>
       </div>
-
-      {invoice.status === "PAID" ? (
-        <p className="text-green-700 font-medium">This invoice is already paid.</p>
-      ) : (
-        <button
-          onClick={handlePay}
-          className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700"
-        >
-          Proceed to Payment
-        </button>
-      )}
     </div>
   );
 }

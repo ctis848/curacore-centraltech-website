@@ -48,20 +48,24 @@ export default function ClientOnSiteSupport() {
   }
 
   return (
-  <div className="min-h-screen bg-slate-50 pt-10 pb-20 px-6 flex justify-center">
-    <div className="max-w-3xl w-full mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
-
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] p-6 sm:p-8 flex justify-center">
+      <div className="max-w-3xl w-full mx-auto space-y-6">
         {/* HEADER */}
-        <div className="bg-gradient-to-r from-purple-700 to-pink-600 p-10 text-white text-center">
-          <h1 className="text-4xl font-extrabold">Request On‑Site Support</h1>
-          <p className="mt-4 text-lg opacity-90">
-            Submit a request for installation, troubleshooting, or technical support
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+            <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+            CentralCore Support Portal
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+            Request On‑Site <span className="text-[#2563EB]">Support</span>
+          </h1>
+          <p className="text-sm text-slate-600 m-0">
+            Submit a request for installation, troubleshooting, or technical support.
           </p>
         </div>
 
         {/* FORM */}
-        <div className="p-10 space-y-10">
-
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-6">
           {Object.entries({
             companyName: "Company Name",
             contactName: "Contact Person",
@@ -69,24 +73,28 @@ export default function ClientOnSiteSupport() {
             phone: "Phone Number",
             location: "Service Location",
           }).map(([key, label]) => (
-            <div key={key} className="space-y-2">
-              <label className="text-lg font-semibold text-gray-800">{label} *</label>
+            <div key={key} className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                {label} *
+              </label>
               <input
                 type="text"
                 value={(form as any)[key]}
                 onChange={(e) => update(key, e.target.value)}
-                className="w-full p-4 text-lg border border-gray-300 rounded-xl"
+                className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
           ))}
 
           {/* Service Type */}
-          <div className="space-y-2">
-            <label className="text-lg font-semibold text-gray-800">Service Type *</label>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Service Type *
+            </label>
             <select
               value={form.serviceType}
               onChange={(e) => update("serviceType", e.target.value)}
-              className="w-full p-4 text-lg border border-gray-300 rounded-xl"
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             >
               <option value="">Select service type</option>
               <option value="Installation">Installation</option>
@@ -99,39 +107,43 @@ export default function ClientOnSiteSupport() {
           </div>
 
           {/* Description */}
-          <div className="space-y-2">
-            <label className="text-lg font-semibold text-gray-800">Description *</label>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Description *
+            </label>
             <textarea
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
-              className="w-full p-4 text-lg border border-gray-300 rounded-xl h-40"
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl h-36 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
           {/* Preferred Date */}
-          <div className="space-y-2">
-            <label className="text-lg font-semibold text-gray-800">Preferred Date</label>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              Preferred Date
+            </label>
             <input
               type="date"
               value={form.preferredDate}
               onChange={(e) => update("preferredDate", e.target.value)}
-              className="w-full p-4 text-lg border border-gray-300 rounded-xl"
+              className="w-full px-4 py-3 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
           {/* SUBMIT */}
           <button
+            type="button"
             onClick={submitRequest}
             disabled={loading}
-            className={`w-full py-5 text-xl font-bold rounded-xl text-white transition-all transform hover:scale-[1.02] ${
+            className={`w-full py-3.5 px-6 text-sm font-bold rounded-full text-white transition shadow-2xs ${
               loading
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 shadow-lg"
+                ? "bg-slate-400 cursor-not-allowed"
+                : "bg-[#2563EB] hover:bg-blue-700"
             }`}
           >
             {loading ? "Submitting..." : "Submit Request"}
           </button>
-
         </div>
       </div>
     </div>

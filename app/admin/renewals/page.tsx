@@ -75,10 +75,10 @@ export default function RenewalsPage() {
   const rowColorClass = useCallback(
     (renewal_date: string | null) => {
       const state = renewalState(renewal_date);
-      if (state === "Expired") return "bg-rose-50";
-      if (state.includes("3 days")) return "bg-red-50";
-      if (state.includes("7 days")) return "bg-orange-50";
-      if (state.includes("30 days")) return "bg-yellow-50";
+      if (state === "Expired") return "bg-rose-50/50";
+      if (state.includes("3 days")) return "bg-red-50/40";
+      if (state.includes("7 days")) return "bg-orange-50/40";
+      if (state.includes("30 days")) return "bg-amber-50/40";
       return "";
     },
     [renewalState]
@@ -218,357 +218,464 @@ export default function RenewalsPage() {
   );
 
   const due3 = useMemo(
-    () => companies.filter((c) => renewalState(c.renewal_date).includes("3 days")),
+    () =>
+      companies.filter((c) => renewalState(c.renewal_date).includes("3 days")),
     [companies, renewalState]
   );
 
   const due7 = useMemo(
-    () => companies.filter((c) => renewalState(c.renewal_date).includes("7 days")),
+    () =>
+      companies.filter((c) => renewalState(c.renewal_date).includes("7 days")),
     [companies, renewalState]
   );
 
   const due30 = useMemo(
-    () => companies.filter((c) => renewalState(c.renewal_date).includes("30 days")),
+    () =>
+      companies.filter((c) => renewalState(c.renewal_date).includes("30 days")),
     [companies, renewalState]
   );
 
   // Reusable table
   const renderTable = (rows: CompanyRow[]) => (
-    <table className="w-full text-sm">
-      <thead className="bg-slate-100 sticky top-0 z-10">
-        <tr className="border-b text-slate-700">
-          <th className="p-4 text-left">
-            <input
-              type="checkbox"
-              onChange={() => toggleSelectAll(rows)}
-              checked={
-                rows.length > 0 &&
-                rows.every((x) => selected.includes(x.id))
-              }
-            />
-          </th>
-          <th className="p-4 text-left font-semibold">Company</th>
-          <th className="p-4 text-left font-semibold">Annual Price</th>
-          <th className="p-4 text-left font-semibold">Renewal Date</th>
-          <th className="p-4 text-left font-semibold">Licenses</th>
-          <th className="p-4 text-left font-semibold">Status</th>
-          <th className="p-4 text-left font-semibold">Actions</th>
-        </tr>
-      </thead>
+    <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+      <table className="w-full text-sm text-left border-collapse">
+        <thead>
+          <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider sticky top-0 z-10">
+            <th className="px-4 py-3.5">
+              <input
+                type="checkbox"
+                onChange={() => toggleSelectAll(rows)}
+                checked={
+                  rows.length > 0 &&
+                  rows.every((x) => selected.includes(x.id))
+                }
+              />
+            </th>
+            <th className="px-4 py-3.5 font-bold">Company</th>
+            <th className="px-4 py-3.5 font-bold">Annual Price</th>
+            <th className="px-4 py-3.5 font-bold">Renewal Date</th>
+            <th className="px-4 py-3.5 font-bold">Licenses</th>
+            <th className="px-4 py-3.5 font-bold">Status</th>
+            <th className="px-4 py-3.5 font-bold">Actions</th>
+          </tr>
+        </thead>
 
-      <tbody>
-        {rows.map((c) => {
-          const state = renewalState(c.renewal_date);
-
-          let badgeClass = "bg-slate-100 text-slate-700";
-          if (state === "Expired") {
-            badgeClass = "bg-rose-200 text-rose-800 border border-rose-300";
-          } else if (state.includes("3 days")) {
-            badgeClass = "bg-red-200 text-red-800 border border-red-300";
-          } else if (state.includes("7 days")) {
-            badgeClass = "bg-orange-200 text-orange-800 border border-orange-300";
-          } else if (state.includes("30 days")) {
-            badgeClass = "bg-yellow-200 text-yellow-800 border border-yellow-300";
-          }
-
-          return (
-            <tr
-              key={c.id}
-              className={`border-b hover:bg-slate-50 transition ${rowColorClass(
-                c.renewal_date
-              )}`}
-            >
-              <td className="p-4">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(c.id)}
-                  onChange={() => toggleSelect(c.id)}
-                />
-              </td>
-
-              <td className="p-4 font-medium">{c.name}</td>
-
-              <td className="p-4">
-                ₦{Number(c.annual_price).toLocaleString()}
-              </td>
-
-              <td className="p-4">
-                {c.renewal_date
-                  ? new Date(c.renewal_date).toLocaleDateString()
-                  : "Unknown"}
-              </td>
-
-              <td className="p-4">{c.license_count}</td>
-
-              <td className="p-4">
-                <span
-                  className={`px-2 py-1 rounded-lg text-xs font-semibold ${badgeClass}`}
-                >
-                  {state}
-                </span>
-              </td>
-
-              <td className="p-4 flex items-center gap-3">
-                <button
-                  disabled={sending}
-                  onClick={() => sendReminder(c.id)}
-                  className={`text-blue-600 hover:text-blue-800 font-semibold text-xs ${
-                    sending ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
-                >
-                  Remind
-                </button>
-
-                <Link
-                  href={`/admin/renewals/${c.id}`}
-                  className="text-teal-600 hover:text-teal-800 font-semibold text-xs"
-                >
-                  View
-                </Link>
+        <tbody className="divide-y divide-slate-200">
+          {rows.length === 0 ? (
+            <tr>
+              <td
+                colSpan={7}
+                className="px-4 py-6 text-center text-slate-500 text-sm"
+              >
+                No companies in this renewal window.
               </td>
             </tr>
-          );
-        })}
-      </tbody>
-    </table>
+          ) : (
+            rows.map((c) => {
+              const state = renewalState(c.renewal_date);
+
+              let badgeClass =
+                "bg-slate-100 text-slate-700 border border-slate-200";
+              if (state === "Expired") {
+                badgeClass =
+                  "bg-rose-50 text-rose-700 border border-rose-200";
+              } else if (state.includes("3 days")) {
+                badgeClass = "bg-red-50 text-red-700 border border-red-200";
+              } else if (state.includes("7 days")) {
+                badgeClass =
+                  "bg-orange-50 text-orange-700 border border-orange-200";
+              } else if (state.includes("30 days")) {
+                badgeClass =
+                  "bg-amber-50 text-amber-800 border border-amber-200";
+              }
+
+              return (
+                <tr
+                  key={c.id}
+                  className={`hover:bg-slate-50/80 transition ${rowColorClass(
+                    c.renewal_date
+                  )}`}
+                >
+                  <td className="px-4 py-3.5">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(c.id)}
+                      onChange={() => toggleSelect(c.id)}
+                    />
+                  </td>
+
+                  <td className="px-4 py-3.5 font-bold text-[#0A1628]">
+                    {c.name}
+                  </td>
+
+                  <td className="px-4 py-3.5 font-semibold text-slate-700 whitespace-nowrap">
+                    ₦{Number(c.annual_price).toLocaleString()}
+                  </td>
+
+                  <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
+                    {c.renewal_date
+                      ? new Date(c.renewal_date).toLocaleDateString()
+                      : "Unknown"}
+                  </td>
+
+                  <td className="px-4 py-3.5 font-semibold text-slate-700">
+                    {c.license_count}
+                  </td>
+
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${badgeClass}`}
+                    >
+                      {state}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={sending}
+                        onClick={() => sendReminder(c.id)}
+                        className={`px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200 hover:bg-blue-100 font-bold text-xs transition ${
+                          sending ? "opacity-50 cursor-not-allowed" : ""
+                        }`}
+                      >
+                        Remind
+                      </button>
+
+                      <Link
+                        href={`/admin/renewals/${c.id}`}
+                        className="px-3 py-1 rounded-full bg-[#0A1628] text-white hover:bg-slate-800 font-bold text-xs transition"
+                      >
+                        View
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 
   return (
-    <div className="p-6 space-y-8 max-w-7xl mx-auto">
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Renewals
-      </h1>
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore Renewal Management
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2 m-0">
+              Subscription <span className="text-[#2563EB]">Renewals</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 m-0">
+              Monitor expired and upcoming annual renewals, send reminders, and export CSV reports.
+            </p>
+          </div>
 
-      {/* SEARCH */}
-      <input
-        type="text"
-        placeholder="Search by company name..."
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setPage(1);
-        }}
-        className="px-4 py-3 border rounded-lg shadow-sm w-full max-w-md focus:ring-2 focus:ring-purple-400"
-      />
-
-      {/* ANALYTICS SUMMARY */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-        <div className="p-5 bg-rose-100 border border-rose-300 rounded-xl shadow">
-          <h3 className="text-lg font-bold text-rose-800">Expired</h3>
-          <p className="text-3xl font-extrabold text-rose-900 mt-2">
-            {expired.length}
-          </p>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Total Companies:</span>
+            <span>{loading ? "…" : totalCount}</span>
+          </div>
         </div>
 
-        <div className="p-5 bg-red-100 border border-red-300 rounded-xl shadow">
-          <h3 className="text-lg font-bold text-red-800">Due in 3 Days</h3>
-          <p className="text-3xl font-extrabold text-red-900 mt-2">
-            {due3.length}
-          </p>
+        {/* SEARCH */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <input
+            type="text"
+            placeholder="Search by company name..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl w-full max-w-md focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
+
+          {selected.length > 0 && (
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-[#0A1628] border border-slate-200 text-xs font-bold self-start sm:self-auto">
+              Selected: {selected.length}
+            </span>
+          )}
         </div>
 
-        <div className="p-5 bg-orange-100 border border-orange-300 rounded-xl shadow">
-          <h3 className="text-lg font-bold text-orange-800">Due in 7 Days</h3>
-          <p className="text-3xl font-extrabold text-orange-900 mt-2">
-            {due7.length}
-          </p>
+        {errorMsg && (
+          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* ANALYTICS SUMMARY */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-rose-700 m-0">
+              Expired
+            </h3>
+            <p className="text-3xl font-extrabold text-[#0A1628] mt-2 m-0">
+              {expired.length}
+            </p>
+          </div>
+
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-red-700 m-0">
+              Due in 3 Days
+            </h3>
+            <p className="text-3xl font-extrabold text-[#0A1628] mt-2 m-0">
+              {due3.length}
+            </p>
+          </div>
+
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-orange-700 m-0">
+              Due in 7 Days
+            </h3>
+            <p className="text-3xl font-extrabold text-[#0A1628] mt-2 m-0">
+              {due7.length}
+            </p>
+          </div>
+
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] m-0">
+              Due in 30 Days
+            </h3>
+            <p className="text-3xl font-extrabold text-[#0A1628] mt-2 m-0">
+              {due30.length}
+            </p>
+          </div>
         </div>
 
-        <div className="p-5 bg-yellow-100 border border-yellow-300 rounded-xl shadow">
-          <h3 className="text-lg font-bold text-yellow-800">Due in 30 Days</h3>
-          <p className="text-3xl font-extrabold text-yellow-900 mt-2">
-            {due30.length}
-          </p>
-        </div>
-      </div>
-
-      {/* EXPIRED SECTION */}
-      <div className="bg-white shadow-xl rounded-2xl border border-slate-200">
-        <button
-          onClick={() => setOpenExpired(!openExpired)}
-          className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-rose-700"
-        >
-          <span>🛑 Expired ({expired.length})</span>
-          <span>{openExpired ? "▲" : "▼"}</span>
-        </button>
-
-        {openExpired && (
-          <div className="p-4">
-            {renderTable(expired)}
-
-            <div className="flex gap-3 mt-4">
-              <button
-                disabled={sending}
-                onClick={() => bulkNotify(expired)}
-                className="px-4 py-2 bg-rose-700 text-white rounded-lg shadow hover:bg-rose-800 font-semibold"
-              >
-                Send Bulk Reminders (Expired)
-              </button>
-
-              <button
-                onClick={() => exportCSV(expired)}
-                className="px-4 py-2 bg-slate-800 text-white rounded-lg shadow hover:bg-slate-900 font-semibold"
-              >
-                Export CSV (Expired)
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 3 DAYS */}
-      <div className="bg-white shadow-xl rounded-2xl border border-slate-200">
-        <button
-          onClick={() => setOpen3(!open3)}
-          className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-red-700"
-        >
-          <span>🔴 Due in 3 Days ({due3.length})</span>
-          <span>{open3 ? "▲" : "▼"}</span>
-        </button>
-
-        {open3 && (
-          <div className="p-4">
-            {renderTable(due3)}
-
-            <div className="flex gap-3 mt-4">
-              <button
-                disabled={sending}
-                onClick={() => bulkNotify(due3)}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg shadow hover:bg-red-700"
-              >
-                Send Bulk Reminders
-              </button>
-
-              <button
-                onClick={() => exportCSV(due3)}
-                className="px-4 py-2 bg-slate-700 text-white rounded-lg shadow hover:bg-slate-800"
-              >
-                Export CSV
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 7 DAYS */}
-      <div className="bg-white shadow-xl rounded-2xl border border-slate-200">
-        <button
-          onClick={() => setOpen7(!open7)}
-          className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-orange-700"
-        >
-          <span>🟠 Due in 7 Days ({due7.length})</span>
-          <span>{open7 ? "▲" : "▼"}</span>
-        </button>
-
-        {open7 && (
-          <div className="p-4">
-            {renderTable(due7)}
-
-            <div className="flex gap-3 mt-4">
-              <button
-                disabled={sending}
-                onClick={() => bulkNotify(due7)}
-                className="px-4 py-2 bg-orange-600 text-white rounded-lg shadow hover:bg-orange-700"
-              >
-                Send Bulk Reminders
-              </button>
-
-              <button
-                onClick={() => exportCSV(due7)}
-                className="px-4 py-2 bg-slate-700 text-white rounded-lg shadow hover:bg-slate-800"
-              >
-                Export CSV
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 30 DAYS */}
-      <div className="bg-white shadow-xl rounded-2xl border border-slate-200">
-        <button
-          onClick={() => setOpen30(!open30)}
-          className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-yellow-700"
-        >
-          <span>🟡 Due in 30 Days ({due30.length})</span>
-          <span>{open30 ? "▲" : "▼"}</span>
-        </button>
-
-        {open30 && (
-          <div className="p-4">
-            {renderTable(due30)}
-
-            <div className="flex gap-3 mt-4">
-              <button
-                disabled={sending}
-                onClick={() => bulkNotify(due30)}
-                className="px-4 py-2 bg-yellow-600 text-white rounded-lg shadow hover:bg-yellow-700 font-semibold"
-              >
-                Send Bulk Reminders
-              </button>
-
-              <button
-                onClick={() => exportCSV(due30)}
-                className="px-4 py-2 bg-slate-700 text-white rounded-lg shadow hover:bg-slate-800 font-semibold"
-              >
-                Export CSV
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* PAGINATION */}
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center mt-6">
+        {/* EXPIRED SECTION */}
+        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
           <button
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className={`px-4 py-2 border rounded-lg ${
-              page === 1
-                ? "opacity-40 cursor-not-allowed"
-                : "hover:bg-slate-50"
-            }`}
+            type="button"
+            onClick={() => setOpenExpired(!openExpired)}
+            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
           >
-            Previous
+            <span className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                Expired ({expired.length})
+              </span>
+            </span>
+            <span className="text-xs text-slate-500">
+              {openExpired ? "▲" : "▼"}
+            </span>
           </button>
 
-          <div className="flex gap-2">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={`px-3 py-1 border rounded-lg ${
-                  p === page
-                    ? "bg-slate-900 text-white"
-                    : "hover:bg-slate-50"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
+          {openExpired && (
+            <div className="p-5 space-y-4 border-t border-slate-200">
+              {renderTable(expired)}
 
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className={`px-4 py-2 border rounded-lg ${
-              page === totalPages
-                ? "opacity-40 cursor-not-allowed"
-                : "hover:bg-slate-50"
-            }`}
-          >
-            Next
-          </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => bulkNotify(expired)}
+                  className="px-5 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-slate-800 transition disabled:opacity-50"
+                >
+                  Send Bulk Reminders (Expired)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => exportCSV(expired)}
+                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
+                >
+                  Export CSV (Expired)
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
 
-      {/* SUCCESS TOAST */}
-      <Toast
-        message={toastMessage}
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
+        {/* 3 DAYS */}
+        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setOpen3(!open3)}
+            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
+          >
+            <span className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+                Due in 3 Days ({due3.length})
+              </span>
+            </span>
+            <span className="text-xs text-slate-500">
+              {open3 ? "▲" : "▼"}
+            </span>
+          </button>
+
+          {open3 && (
+            <div className="p-5 space-y-4 border-t border-slate-200">
+              {renderTable(due3)}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => bulkNotify(due3)}
+                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
+                >
+                  Send Bulk Reminders
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => exportCSV(due3)}
+                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
+                >
+                  Export CSV
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 7 DAYS */}
+        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setOpen7(!open7)}
+            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
+          >
+            <span className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                Due in 7 Days ({due7.length})
+              </span>
+            </span>
+            <span className="text-xs text-slate-500">
+              {open7 ? "▲" : "▼"}
+            </span>
+          </button>
+
+          {open7 && (
+            <div className="p-5 space-y-4 border-t border-slate-200">
+              {renderTable(due7)}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => bulkNotify(due7)}
+                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
+                >
+                  Send Bulk Reminders
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => exportCSV(due7)}
+                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
+                >
+                  Export CSV
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 30 DAYS */}
+        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setOpen30(!open30)}
+            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
+          >
+            <span className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                Due in 30 Days ({due30.length})
+              </span>
+            </span>
+            <span className="text-xs text-slate-500">
+              {open30 ? "▲" : "▼"}
+            </span>
+          </button>
+
+          {open30 && (
+            <div className="p-5 space-y-4 border-t border-slate-200">
+              {renderTable(due30)}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => bulkNotify(due30)}
+                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
+                >
+                  Send Bulk Reminders
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => exportCSV(due30)}
+                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
+                >
+                  Export CSV
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* PAGINATION */}
+        {totalPages > 1 && (
+          <div className="flex justify-between items-center pt-2">
+            <button
+              type="button"
+              disabled={page === 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className={`px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full transition ${
+                page === 1
+                  ? "opacity-40 cursor-not-allowed"
+                  : "hover:bg-slate-100"
+              }`}
+            >
+              Previous
+            </button>
+
+            <div className="flex flex-wrap gap-2">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  type="button"
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={`px-3.5 py-1.5 border text-xs font-bold rounded-full transition ${
+                    p === page
+                      ? "bg-[#0A1628] text-white border-[#0A1628]"
+                      : "bg-white text-[#0A1628] border-slate-300 hover:bg-slate-100"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              disabled={page === totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className={`px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full transition ${
+                page === totalPages
+                  ? "opacity-40 cursor-not-allowed"
+                  : "hover:bg-slate-100"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        )}
+
+        {/* SUCCESS TOAST */}
+        <Toast
+          message={toastMessage}
+          show={showToast}
+          onClose={() => setShowToast(false)}
+        />
+      </div>
     </div>
   );
 }

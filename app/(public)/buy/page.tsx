@@ -266,25 +266,33 @@ export default function BuyLicensePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pt-24 pb-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628] pt-24 pb-20 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-teal-700 to-teal-600 p-8 md:p-10 text-white text-center">
-          <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">
-            Buy CentralCore EMR License
-          </h1>
-          <p className="mt-3 text-base md:text-lg text-teal-50">
-            Monthly subscription • Billed per computer/system • Auto local currency ({currency})
-          </p>
+        <div className="p-8 md:p-10 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-6 bg-white">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold tracking-wider uppercase">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              Healthcare, Connected &bull; {currency}
+            </div>
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-[#0A1628] mt-3">
+              Buy CentralCore{" "}
+              <span className="text-[#2563EB]">EMR License.</span>
+            </h1>
+            <p className="mt-2 text-base md:text-lg text-slate-600">
+              Monthly subscription &bull; Billed per computer/system &bull; Auto
+              local currency ({currency})
+            </p>
+          </div>
 
-          <div className="mt-5 inline-flex items-center gap-2 bg-white/15 p-1 rounded-xl">
+          <div className="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-full self-start">
             <button
               type="button"
               onClick={() => setCurrency("NGN")}
-              className={`px-4 py-1.5 rounded-lg text-sm font-bold transition ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
                 currency === "NGN"
-                  ? "bg-white text-teal-800 shadow"
-                  : "text-white hover:bg-white/10"
+                  ? "bg-[#0A1628] text-white shadow-2xs"
+                  : "text-slate-600 hover:text-[#0A1628]"
               }`}
             >
               NGN (₦) Local
@@ -292,10 +300,10 @@ export default function BuyLicensePage() {
             <button
               type="button"
               onClick={() => setCurrency("USD")}
-              className={`px-4 py-1.5 rounded-lg text-sm font-bold transition ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${
                 currency === "USD"
-                  ? "bg-white text-teal-800 shadow"
-                  : "text-white hover:bg-white/10"
+                  ? "bg-[#0A1628] text-white shadow-2xs"
+                  : "text-slate-600 hover:text-[#0A1628]"
               }`}
             >
               USD ($)
@@ -306,7 +314,7 @@ export default function BuyLicensePage() {
         <div className="p-6 sm:p-8 md:p-12 space-y-10">
           {/* Plan Selection */}
           <div className="space-y-4">
-            <label className="block text-lg font-bold text-slate-800">
+            <label className="block text-lg font-bold text-[#0A1628]">
               Choose Plan
             </label>
 
@@ -316,18 +324,18 @@ export default function BuyLicensePage() {
                 onClick={() => handlePlanChange("starter")}
                 className={`cursor-pointer p-5 rounded-2xl border-2 transition ${
                   plan === "starter"
-                    ? "border-teal-600 bg-teal-50/70 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-teal-300"
+                    ? "border-[#2563EB] bg-blue-50/40 shadow-2xs"
+                    : "border-slate-200 bg-white hover:border-blue-300"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <span className="text-2xl">🚀</span>
-                  <h2 className="text-lg font-bold text-slate-900">Starter</h2>
+                  <h2 className="text-lg font-bold text-[#0A1628]">Starter</h2>
                 </div>
-                <p className="text-teal-700 font-bold mt-2">
+                <p className="text-[#2563EB] font-extrabold mt-2">
                   {formatMoney(toActiveCurrency(planPricesUSD.starter))} / computer / month
                 </p>
-                <span className="inline-block mt-2 bg-teal-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                <span className="inline-block mt-2 bg-slate-100 text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full">
                   Max 3 computers
                 </span>
                 <p className="text-xs text-slate-600 mt-2.5">
@@ -340,21 +348,21 @@ export default function BuyLicensePage() {
                 onClick={() => handlePlanChange("pro")}
                 className={`relative cursor-pointer p-5 rounded-2xl border-2 transition ${
                   plan === "pro"
-                    ? "border-teal-600 bg-teal-50/70 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-teal-300"
+                    ? "border-[#2563EB] bg-blue-50/40 shadow-2xs"
+                    : "border-slate-200 bg-white hover:border-blue-300"
                 }`}
               >
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-teal-700 text-white text-[11px] font-bold px-3 py-0.5 rounded-full">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#2563EB] text-white text-[11px] font-bold px-3 py-0.5 rounded-full">
                   MOST POPULAR
                 </span>
                 <div className="flex items-center gap-2.5 mt-1">
                   <span className="text-2xl">💼</span>
-                  <h2 className="text-lg font-bold text-slate-900">Pro</h2>
+                  <h2 className="text-lg font-bold text-[#0A1628]">Pro</h2>
                 </div>
-                <p className="text-teal-700 font-bold mt-2">
+                <p className="text-[#2563EB] font-extrabold mt-2">
                   {formatMoney(toActiveCurrency(planPricesUSD.pro))} / system / month
                 </p>
-                <span className="inline-block mt-2 bg-teal-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                <span className="inline-block mt-2 bg-slate-100 text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full">
                   Max 8 systems
                 </span>
                 <p className="text-xs text-slate-600 mt-2.5">
@@ -367,18 +375,18 @@ export default function BuyLicensePage() {
                 onClick={() => handlePlanChange("enterprise")}
                 className={`cursor-pointer p-5 rounded-2xl border-2 transition ${
                   plan === "enterprise"
-                    ? "border-teal-600 bg-teal-50/70 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-teal-300"
+                    ? "border-[#2563EB] bg-blue-50/40 shadow-2xs"
+                    : "border-slate-200 bg-white hover:border-blue-300"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <span className="text-2xl">🏥</span>
-                  <h2 className="text-lg font-bold text-slate-900">Enterprise</h2>
+                  <h2 className="text-lg font-bold text-[#0A1628]">Enterprise</h2>
                 </div>
-                <p className="text-teal-700 font-bold mt-2">
+                <p className="text-[#2563EB] font-extrabold mt-2">
                   {formatMoney(toActiveCurrency(planPricesUSD.enterprise))} / system / month
                 </p>
-                <span className="inline-block mt-2 bg-teal-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                <span className="inline-block mt-2 bg-slate-100 text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full">
                   Unlimited systems
                 </span>
                 <p className="text-xs text-slate-600 mt-2.5">
@@ -390,7 +398,7 @@ export default function BuyLicensePage() {
 
           {/* Quantity Selector */}
           <div className="space-y-3">
-            <label className="block text-lg font-bold text-slate-800">
+            <label className="block text-lg font-bold text-[#0A1628]">
               Number of Computers / Systems
             </label>
 
@@ -399,7 +407,7 @@ export default function BuyLicensePage() {
                 type="button"
                 onClick={decreaseQty}
                 disabled={quantity <= 1}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 disabled:opacity-40 text-2xl font-bold"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-[#0A1628] disabled:opacity-40 text-2xl font-bold"
               >
                 &ndash;
               </button>
@@ -411,7 +419,7 @@ export default function BuyLicensePage() {
                   const val = Number(e.target.value);
                   if (val >= 1 && val <= maxQty) setQuantity(val);
                 }}
-                className="w-24 text-center text-2xl font-bold border border-slate-300 bg-white text-slate-900 rounded-xl py-2.5"
+                className="w-24 text-center text-2xl font-bold border border-slate-300 bg-white text-[#0A1628] rounded-xl py-2.5"
                 min="1"
                 max={maxQty}
               />
@@ -420,7 +428,7 @@ export default function BuyLicensePage() {
                 type="button"
                 onClick={increaseQty}
                 disabled={quantity >= maxQty}
-                className="w-12 h-12 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 disabled:opacity-40 text-2xl font-bold"
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-[#0A1628] disabled:opacity-40 text-2xl font-bold"
               >
                 +
               </button>
@@ -435,7 +443,7 @@ export default function BuyLicensePage() {
 
           {/* Coupon */}
           <div className="space-y-3">
-            <label className="block text-lg font-bold text-slate-800">
+            <label className="block text-lg font-bold text-[#0A1628]">
               Coupon Code (optional)
             </label>
 
@@ -445,20 +453,20 @@ export default function BuyLicensePage() {
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value)}
                 placeholder="Enter coupon code"
-                className="flex-1 p-3.5 text-base border border-slate-300 bg-white text-slate-900 rounded-xl"
+                className="flex-1 p-3.5 text-base border border-slate-300 bg-white text-[#0A1628] rounded-xl"
               />
 
               <button
                 type="button"
                 onClick={applyCoupon}
-                className="px-6 py-3 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700"
+                className="px-6 py-3 rounded-full bg-[#2563EB] text-white font-semibold hover:bg-blue-700 transition"
               >
                 Apply
               </button>
             </div>
 
             {appliedCoupon && (
-              <p className="text-sm text-teal-700">
+              <p className="text-sm text-[#2563EB] font-medium">
                 Applied <strong>{appliedCoupon.code}</strong> &mdash;{" "}
                 {appliedCoupon.type === "percentage"
                   ? `${appliedCoupon.value}% off`
@@ -472,12 +480,14 @@ export default function BuyLicensePage() {
           </div>
 
           {/* Price Breakdown */}
-          <div className="bg-teal-50/80 p-6 sm:p-8 rounded-2xl border border-teal-100 space-y-2">
+          <div className="bg-slate-50 p-6 sm:p-8 rounded-2xl border border-slate-200 space-y-2">
             <div className="flex justify-between text-base sm:text-lg text-slate-700">
               <span>
                 Monthly Fee ({quantity} &times; {formatMoney(unitPrice)})
               </span>
-              <span className="font-semibold">{formatMoney(baseAmount)}</span>
+              <span className="font-semibold text-[#0A1628]">
+                {formatMoney(baseAmount)}
+              </span>
             </div>
 
             {discountAmount > 0 && (
@@ -489,21 +499,23 @@ export default function BuyLicensePage() {
 
             <div className="flex justify-between text-base sm:text-lg text-slate-700">
               <span>VAT (7.5%)</span>
-              <span className="font-semibold">{formatMoney(vatAmount)}</span>
+              <span className="font-semibold text-[#0A1628]">
+                {formatMoney(vatAmount)}
+              </span>
             </div>
 
-            <hr className="border-teal-200/70 my-3" />
+            <hr className="border-slate-200 my-3" />
 
-            <div className="flex justify-between text-xl sm:text-2xl font-extrabold text-teal-900">
+            <div className="flex justify-between text-xl sm:text-2xl font-extrabold text-[#0A1628]">
               <span>Total (This Month)</span>
-              <span>{formatMoney(totalAmount)}</span>
+              <span className="text-[#2563EB]">{formatMoney(totalAmount)}</span>
             </div>
           </div>
 
           {/* Company & Email */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-2">
-              <label className="block text-base font-bold text-slate-800">
+              <label className="block text-base font-bold text-[#0A1628]">
                 Company / Hospital Name
               </label>
               <input
@@ -511,12 +523,12 @@ export default function BuyLicensePage() {
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="Enter company or hospital name"
-                className="w-full p-3.5 text-base border border-slate-300 bg-white text-slate-900 rounded-xl"
+                className="w-full p-3.5 text-base border border-slate-300 bg-white text-[#0A1628] rounded-xl"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="block text-base font-bold text-slate-800">
+              <label className="block text-base font-bold text-[#0A1628]">
                 Email Address
               </label>
               <input
@@ -524,7 +536,7 @@ export default function BuyLicensePage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
-                className="w-full p-3.5 text-base border border-slate-300 bg-white text-slate-900 rounded-xl"
+                className="w-full p-3.5 text-base border border-slate-300 bg-white text-[#0A1628] rounded-xl"
               />
             </div>
           </div>
@@ -536,8 +548,8 @@ export default function BuyLicensePage() {
           )}
 
           {orderInfo && (
-            <div className="p-4 rounded-xl bg-emerald-50 text-emerald-950 border border-emerald-200 space-y-1">
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-emerald-800">
+            <div className="p-4 rounded-xl bg-blue-50 text-[#0A1628] border border-blue-200 space-y-1">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                 <span>Order Reference: {orderInfo.reference}</span>
                 <span>Updated {orderInfo.updatedAt}</span>
               </div>
@@ -550,10 +562,10 @@ export default function BuyLicensePage() {
             type="button"
             onClick={handleContinueOrderPaystack}
             disabled={submitting || !email.trim() || !companyName.trim()}
-            className={`w-full py-4 text-lg font-bold rounded-xl text-white transition ${
+            className={`w-full py-4 text-lg font-bold rounded-full transition ${
               submitting || !email.trim() || !companyName.trim()
-                ? "bg-slate-300 text-slate-600 cursor-not-allowed"
-                : "bg-teal-600 hover:bg-teal-700 shadow-md"
+                ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                : "bg-[#0A1628] text-white hover:bg-slate-800 shadow-sm"
             }`}
           >
             {submitting
@@ -564,7 +576,7 @@ export default function BuyLicensePage() {
           {/* BANK TRANSFER MODULE */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-5">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-[#0A1628]">
                 Pay by Bank Transfer ({BANK_NAME})
               </h2>
               <p className="text-sm text-slate-600 mt-1">
@@ -588,7 +600,7 @@ export default function BuyLicensePage() {
               <button
                 type="button"
                 onClick={handleCopyAccountNumber}
-                className="w-full py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
+                className="w-full py-3 rounded-full bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-700 transition"
               >
                 {copiedAccount
                   ? `Account Copied (${BANK_ACCOUNT_NUMBER})`
@@ -604,12 +616,12 @@ export default function BuyLicensePage() {
                     updatedAt: new Date().toLocaleTimeString(),
                   })
                 }
-                className="w-full py-3 rounded-xl bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition"
+                className="w-full py-3 rounded-full bg-[#0A1628] text-white text-sm font-semibold hover:bg-slate-800 transition"
               >
                 I Have Paid &mdash; Confirm Transfer
               </button>
 
-              <label className="w-full py-3 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition text-center cursor-pointer">
+              <label className="w-full py-3 rounded-full border border-slate-300 bg-white text-[#0A1628] text-sm font-semibold hover:bg-slate-100 transition text-center cursor-pointer">
                 Upload Proof of Payment
                 <input
                   type="file"
@@ -630,7 +642,7 @@ export default function BuyLicensePage() {
                 onClick={() => {
                   window.location.href = "intent://bankapp#Intent;scheme=bank;end";
                 }}
-                className="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition"
+                className="w-full py-3 rounded-full border border-slate-300 bg-white text-[#0A1628] text-sm font-semibold hover:bg-slate-100 transition"
               >
                 Open Bank App
               </button>

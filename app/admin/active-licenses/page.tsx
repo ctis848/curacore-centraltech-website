@@ -180,259 +180,340 @@ export default function AdminActiveLicensesPage() {
   }
 
   return (
-    <div className="p-6 space-y-8 max-w-7xl mx-auto">
+    <div className="min-h-screen bg-slate-50 text-[#0A1628]">
+      <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+        {/* HEADER */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              CentralCore License Registry
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
+              Active <span className="text-[#2563EB]">Licenses</span>
+            </h1>
+          </div>
 
-      {/* TITLE */}
-      <h1 className="text-4xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-        Active Licenses
-      </h1>
-
-      {/* FILTERS */}
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-
-        <input
-          type="text"
-          placeholder="Search by product, key, request key, or notes..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="px-4 py-3 border rounded-lg shadow-sm flex-1 min-w-[200px] focus:ring-2 focus:ring-purple-400"
-        />
-
-        <select
-          className="px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-          value={productFilter}
-          onChange={(e) => setProductFilter(e.target.value)}
-        >
-          <option value="ALL">All Products</option>
-          {Array.from(new Set(licenses.map((l) => l.productName))).map(
-            (p: any) =>
-              p && (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              )
-          )}
-        </select>
-
-        <select
-          className="px-4 py-3 border rounded-lg shadow-sm focus:ring-2 focus:ring-purple-400"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All Status</option>
-          <option value="APPROVED">APPROVED</option>
-        </select>
-
-        <button
-          onClick={exportCSV}
-          className="px-5 py-3 bg-slate-800 text-white rounded-lg shadow hover:brightness-110"
-        >
-          Export CSV
-        </button>
-
-        <button
-          onClick={exportExcel}
-          className="px-5 py-3 bg-emerald-600 text-white rounded-lg shadow hover:brightness-110"
-        >
-          Export Excel
-        </button>
-
-        <button
-          onClick={exportPDF}
-          className="px-5 py-3 bg-red-600 text-white rounded-lg shadow hover:brightness-110"
-        >
-          Export PDF
-        </button>
-      </div>
-
-      {/* TABLE */}
-      {!loading && (
-        <div className="overflow-x-auto border rounded-2xl bg-white shadow-xl">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gradient-to-r from-slate-100 to-slate-200 text-slate-700">
-              <tr>
-                <th
-                  className="px-5 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("productName")}
-                >
-                  Product{getSortIcon("productName")}
-                </th>
-
-                <th
-                  className="px-5 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("licenseKey")}
-                >
-                  License Key{getSortIcon("licenseKey")}
-                </th>
-
-                <th
-                  className="px-5 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("notes")}
-                >
-                  Notes{getSortIcon("notes")}
-                </th>
-
-                <th
-                  className="px-5 py-3 cursor-pointer text-left font-semibold"
-                  onClick={() => handleSort("requestedAt")}
-                >
-                  Created{getSortIcon("requestedAt")}
-                </th>
-
-                <th className="px-5 py-3 text-left font-semibold">User</th>
-                <th className="px-5 py-3 text-left font-semibold">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {paginated.map((lic) => (
-                <tr
-                  key={lic.id}
-                  className="border-t hover:bg-slate-50 transition"
-                >
-                  <td className="px-5 py-3">{lic.productName}</td>
-
-                  <td className="px-5 py-3 font-mono break-all">
-                    {lic.licenseKey}
-                  </td>
-
-                  <td className="px-5 py-3">
-                    {lic.notes || (
-                      <span className="italic text-slate-400">No notes</span>
-                    )}
-                  </td>
-
-                  <td className="px-5 py-3">
-                    {new Date(lic.requestedAt).toLocaleString()}
-                  </td>
-
-                  <td className="px-5 py-3">{lic.userId}</td>
-
-                  <td className="px-5 py-3 space-x-3">
-                    <button
-                      onClick={() => openViewModal(lic)}
-                      className="text-blue-600 hover:underline"
-                    >
-                      View
-                    </button>
-
-                    <button
-                      onClick={() => loadUserDetails(lic.userId)}
-                      className="text-indigo-600 hover:underline"
-                    >
-                      User
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
+            <span>Approved Records:</span>
+            <span>{processed.length}</span>
+          </div>
         </div>
-      )}
 
-      {/* PAGINATION */}
-      <div className="flex justify-between items-center mt-4">
-        <button
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300"
-        >
-          Previous
-        </button>
+        {/* FILTERS & EXPORTS */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-wrap gap-3 items-center">
+          <input
+            type="text"
+            placeholder="Search by product, key, request key, or notes..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl flex-1 min-w-[220px] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+          />
 
-        <span className="text-sm font-semibold">
-          Page {currentPage} of {totalPages}
-        </span>
+          <select
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            value={productFilter}
+            onChange={(e) => {
+              setProductFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="ALL">All Products</option>
+            {Array.from(new Set(licenses.map((l) => l.productName))).map(
+              (p: any) =>
+                p && (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                )
+            )}
+          </select>
 
-        <button
-          disabled={currentPage === totalPages}
-          onClick={() => setPage(currentPage + 1)}
-          className="px-4 py-2 bg-purple-200 rounded-lg disabled:opacity-50 hover:bg-purple-300"
-        >
-          Next
-        </button>
-      </div>
+          <select
+            className="px-4 py-2.5 text-sm border border-slate-300 bg-white text-[#0A1628] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="ALL">All Status</option>
+            <option value="APPROVED">APPROVED</option>
+          </select>
 
-      {/* VIEW LICENSE MODAL */}
-      {viewOpen && selectedLicense && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 border border-slate-200">
-            <h2 className="text-2xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent mb-4">
-              License Details
-            </h2>
+          <button
+            type="button"
+            onClick={exportCSV}
+            className="px-4 py-2.5 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition"
+          >
+            Export CSV
+          </button>
 
-            <div className="space-y-3 text-sm text-slate-700">
-              <p><strong>Product:</strong> {selectedLicense.productName}</p>
-              <p><strong>License Key:</strong> {selectedLicense.licenseKey}</p>
-              <p><strong>Request Key:</strong> {selectedLicense.requestKey}</p>
-              <p><strong>User ID:</strong> {selectedLicense.userId}</p>
-              <p><strong>Created:</strong> {new Date(selectedLicense.requestedAt).toLocaleString()}</p>
+          <button
+            type="button"
+            onClick={exportExcel}
+            className="px-4 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full hover:bg-blue-700 transition"
+          >
+            Export Excel
+          </button>
 
-              <div>
-                <label className="font-semibold text-slate-800">Notes</label>
-                <textarea
-                  className="w-full border rounded-lg p-3 mt-1 bg-slate-50 focus:ring-2 focus:ring-purple-400"
-                  rows={4}
-                  value={selectedLicense.notes || ""}
-                  onChange={(e) =>
-                    setSelectedLicense({ ...selectedLicense, notes: e.target.value })
-                  }
-                />
+          <button
+            type="button"
+            onClick={exportPDF}
+            className="px-4 py-2.5 border border-slate-300 bg-white text-[#0A1628] text-xs font-bold rounded-full hover:bg-slate-100 transition"
+          >
+            Export PDF
+          </button>
+        </div>
+
+        {/* TABLE */}
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
+            Loading active licenses...
+          </div>
+        ) : (
+          <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-2xs">
+            <table className="min-w-full text-sm text-left border-collapse">
+              <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                <tr>
+                  <th
+                    className="px-5 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("productName")}
+                  >
+                    Product{getSortIcon("productName")}
+                  </th>
+
+                  <th
+                    className="px-5 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("licenseKey")}
+                  >
+                    License Key{getSortIcon("licenseKey")}
+                  </th>
+
+                  <th
+                    className="px-5 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("notes")}
+                  >
+                    Notes{getSortIcon("notes")}
+                  </th>
+
+                  <th
+                    className="px-5 py-3.5 cursor-pointer font-bold select-none"
+                    onClick={() => handleSort("requestedAt")}
+                  >
+                    Created{getSortIcon("requestedAt")}
+                  </th>
+
+                  <th className="px-5 py-3.5 font-bold">User</th>
+                  <th className="px-5 py-3.5 font-bold">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-200">
+                {paginated.map((lic) => (
+                  <tr
+                    key={lic.id}
+                    className="hover:bg-slate-50/80 transition"
+                  >
+                    <td className="px-5 py-3.5 font-semibold text-[#0A1628]">
+                      {lic.productName}
+                    </td>
+
+                    <td className="px-5 py-3.5 font-mono text-xs text-slate-800 break-all">
+                      {lic.licenseKey}
+                    </td>
+
+                    <td className="px-5 py-3.5 text-slate-600">
+                      {lic.notes || (
+                        <span className="italic text-slate-400">No notes</span>
+                      )}
+                    </td>
+
+                    <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
+                      {new Date(lic.requestedAt).toLocaleString()}
+                    </td>
+
+                    <td className="px-5 py-3.5 text-slate-700">{lic.userId}</td>
+
+                    <td className="px-5 py-3.5 space-x-3 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openViewModal(lic)}
+                        className="text-xs font-bold text-[#2563EB] hover:underline"
+                      >
+                        View
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => loadUserDetails(lic.userId)}
+                        className="text-xs font-bold text-[#0A1628] hover:underline"
+                      >
+                        User
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* PAGINATION */}
+        <div className="flex justify-between items-center pt-2">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Previous
+          </button>
+
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40 hover:bg-slate-100 transition"
+          >
+            Next
+          </button>
+        </div>
+
+        {/* VIEW LICENSE MODAL */}
+        {viewOpen && selectedLicense && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div className="bg-white w-full max-w-lg rounded-3xl shadow-xl p-6 sm:p-8 border border-slate-200">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider mb-2">
+                License Record
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#0A1628] mb-4">
+                License Details
+              </h2>
+
+              <div className="space-y-3 text-sm text-slate-700">
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Product:</strong>{" "}
+                  {selectedLicense.productName}
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">License Key:</strong>{" "}
+                  <span className="font-mono">{selectedLicense.licenseKey}</span>
+                </p>
+                <p className="m-0 break-all">
+                  <strong className="text-[#0A1628]">Request Key:</strong>{" "}
+                  <span className="font-mono">{selectedLicense.requestKey}</span>
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">User ID:</strong>{" "}
+                  {selectedLicense.userId}
+                </p>
+                <p className="m-0">
+                  <strong className="text-[#0A1628]">Created:</strong>{" "}
+                  {new Date(selectedLicense.requestedAt).toLocaleString()}
+                </p>
+
+                <div className="pt-1">
+                  <label className="block font-bold text-[#0A1628] mb-1">
+                    Notes
+                  </label>
+                  <textarea
+                    className="w-full border border-slate-300 rounded-xl p-3 bg-slate-50 text-[#0A1628] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    rows={4}
+                    value={selectedLicense.notes || ""}
+                    onChange={(e) =>
+                      setSelectedLicense({
+                        ...selectedLicense,
+                        notes: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setViewOpen(false)}
+                  className="px-5 py-2.5 border border-slate-300 bg-white text-[#0A1628] text-xs font-bold rounded-full hover:bg-slate-100 transition"
+                >
+                  Close
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await supabase
+                      .from("LicenseRequest")
+                      .update({ notes: selectedLicense.notes })
+                      .eq("id", selectedLicense.id);
+
+                    setViewOpen(false);
+                    loadLicenses();
+                  }}
+                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full hover:bg-blue-700 transition"
+                >
+                  Save Notes
+                </button>
               </div>
             </div>
+          </div>
+        )}
 
-            <div className="flex justify-end gap-3 mt-6">
+        {/* USER DETAILS DRAWER */}
+        {userDrawerOpen && userDetails && (
+          <div className="fixed inset-0 flex justify-end bg-slate-900/35 backdrop-blur-xs z-50">
+            <div className="w-full max-w-sm bg-white h-full shadow-2xl p-6 sm:p-8 overflow-y-auto border-l border-slate-200 flex flex-col justify-between">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider mb-2">
+                  Account Profile
+                </div>
+                <h2 className="text-2xl font-extrabold text-[#0A1628] mb-5">
+                  User Details
+                </h2>
+
+                <div className="space-y-3 text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                  <p className="m-0">
+                    <strong className="text-[#0A1628]">ID:</strong>{" "}
+                    {userDetails.id}
+                  </p>
+                  <p className="m-0 break-all">
+                    <strong className="text-[#0A1628]">Email:</strong>{" "}
+                    {userDetails.email}
+                  </p>
+                  <p className="m-0">
+                    <strong className="text-[#0A1628]">Name:</strong>{" "}
+                    {userDetails.fullName}
+                  </p>
+                  <p className="m-0">
+                    <strong className="text-[#0A1628]">Tenant:</strong>{" "}
+                    {userDetails.tenantId}
+                  </p>
+                  <p className="m-0">
+                    <strong className="text-[#0A1628]">Created:</strong>{" "}
+                    {new Date(userDetails.created_at).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+
               <button
-                onClick={() => setViewOpen(false)}
-                className="px-5 py-2 bg-slate-200 rounded-lg hover:bg-slate-300"
+                type="button"
+                onClick={() => setUserDrawerOpen(false)}
+                className="mt-6 w-full px-5 py-3 bg-[#0A1628] text-white text-xs font-bold rounded-full hover:bg-slate-800 transition"
               >
                 Close
               </button>
-
-              <button
-                onClick={async () => {
-                  await supabase
-                    .from("LicenseRequest")
-                    .update({ notes: selectedLicense.notes })
-                    .eq("id", selectedLicense.id);
-
-                  setViewOpen(false);
-                  loadLicenses();
-                }}
-                className="px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg shadow hover:brightness-110"
-              >
-                Save Notes
-              </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* USER DETAILS DRAWER */}
-      {userDrawerOpen && userDetails && (
-        <div className="fixed inset-0 flex justify-end bg-black/30 backdrop-blur-sm z-50">
-          <div className="w-96 bg-white h-full shadow-2xl p-6 overflow-y-auto border-l border-slate-200">
-            <h2 className="text-2xl font-extrabold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent mb-4">
-              User Details
-            </h2>
-
-            <div className="space-y-2 text-sm text-slate-700">
-              <p><strong>ID:</strong> {userDetails.id}</p>
-              <p><strong>Email:</strong> {userDetails.email}</p>
-              <p><strong>Name:</strong> {userDetails.fullName}</p>
-              <p><strong>Tenant:</strong> {userDetails.tenantId}</p>
-              <p><strong>Created:</strong> {new Date(userDetails.created_at).toLocaleString()}</p>
-            </div>
-
-            <button
-              onClick={() => setUserDrawerOpen(false)}
-              className="mt-6 px-5 py-2 bg-slate-200 rounded-lg hover:bg-slate-300"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

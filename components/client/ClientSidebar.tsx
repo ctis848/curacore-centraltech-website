@@ -37,7 +37,9 @@ export default function ClientSidebar() {
 
   useEffect(() => {
     async function loadUser() {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
       if (!session?.user) return;
 
@@ -57,7 +59,7 @@ export default function ClientSidebar() {
     }
 
     loadUser();
-  }, []);
+  }, [supabase]);
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -118,37 +120,44 @@ export default function ClientSidebar() {
     <>
       {/* Mobile Toggle */}
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="md:hidden fixed top-4 left-4 z-50 bg-gradient-to-r from-purple-500 to-blue-500 text-white p-2 rounded-lg shadow-lg"
+        aria-label="Toggle sidebar"
+        className="md:hidden fixed top-4 left-4 z-50 bg-[#0A1628] text-white p-2.5 rounded-xl shadow-2xs border border-slate-700 hover:bg-slate-800 transition"
       >
-        {open ? <X size={22} /> : <Menu size={22} />}
+        {open ? <X size={20} /> : <Menu size={20} />}
       </button>
 
       {/* Sidebar */}
       <aside
-        className={`fixed md:static top-0 left-0 h-full w-64 bg-white text-slate-800 flex flex-col transition-transform duration-300 z-40 shadow-xl border-r
+        className={`fixed md:static top-0 left-0 min-h-screen w-64 shrink-0 bg-white text-[#0A1628] flex flex-col transition-transform duration-300 z-40 shadow-2xs border-r border-slate-200
         ${open ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
         {/* Header */}
-        <div className="px-4 py-6 border-b bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-md">
-          <h1 className="text-xl font-extrabold flex items-center gap-2">
-            <User size={20} /> Client Portal
+        <div className="px-5 py-6 border-b border-slate-200 bg-slate-50">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200 text-[10px] font-bold uppercase tracking-wider mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+            CentralCore
+          </div>
+
+          <h1 className="text-lg font-extrabold text-[#0A1628] flex items-center gap-2 m-0">
+            <User size={18} className="text-[#2563EB]" /> Client Portal
           </h1>
 
           {companyName && (
-            <p className="text-sm font-semibold mt-2 truncate max-w-[180px]">
+            <p className="text-xs font-bold text-[#0A1628] mt-2.5 truncate m-0">
               {companyName}
             </p>
           )}
 
           {fullName && (
-            <p className="text-xs truncate max-w-[180px] opacity-90">
+            <p className="text-xs text-slate-600 truncate mt-0.5 m-0">
               {fullName}
             </p>
           )}
 
           {userEmail && (
-            <p className="text-xs truncate max-w-[180px] opacity-80">
+            <p className="text-xs text-slate-500 truncate mt-0.5 m-0">
               {userEmail}
             </p>
           )}
@@ -162,8 +171,8 @@ export default function ClientSidebar() {
             return (
               <div key={section.title}>
                 {/* Section Title */}
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wide px-3 mb-2 flex items-center gap-2">
-                  <SectionIcon size={14} className="text-slate-400" />
+                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2 flex items-center gap-2">
+                  <SectionIcon size={13} className="text-[#2563EB]" />
                   {section.title}
                 </div>
 
@@ -178,16 +187,19 @@ export default function ClientSidebar() {
                         key={item.href}
                         href={item.href}
                         onClick={() => setOpen(false)}
-                        className={`flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all
+                        className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all
                           ${
                             active
-                              ? "bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-md"
-                              : "text-slate-700 hover:bg-slate-100"
+                              ? "bg-blue-50 text-[#2563EB] border border-blue-200"
+                              : "text-slate-700 hover:bg-slate-100 hover:text-[#0A1628]"
                           }
                         `}
                       >
-                        <Icon size={16} />
-                        {item.label}
+                        <Icon
+                          size={15}
+                          className={active ? "text-[#2563EB]" : "text-slate-500"}
+                        />
+                        <span className="truncate">{item.label}</span>
                       </Link>
                     );
                   })}
@@ -198,13 +210,16 @@ export default function ClientSidebar() {
         </nav>
 
         {/* Logout */}
-        <button
-          onClick={handleLogout}
-          className="m-4 px-4 py-3 rounded-lg bg-gradient-to-r from-red-500 to-red-600 hover:brightness-110 text-sm font-semibold flex items-center gap-2 text-white shadow-lg"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
+        <div className="p-4 border-t border-slate-200 bg-slate-50">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full px-4 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 text-xs font-bold flex items-center justify-center gap-2 text-white shadow-2xs transition"
+          >
+            <LogOut size={16} />
+            Logout
+          </button>
+        </div>
       </aside>
     </>
   );
