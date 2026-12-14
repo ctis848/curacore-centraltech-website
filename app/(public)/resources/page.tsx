@@ -38,28 +38,28 @@ export default function ResourcesPage() {
       desc: 'Step-by-step guides for doctors, nurses, pharmacists, and administrators.',
       icon: '📘',
       tag: 'Guides',
-      link: '/docs',
+      link: '/documentation',
     },
     {
       title: 'Installation Guide',
       desc: 'Everything you need to install and configure CentralCore EMR.',
       icon: '⚙️',
       tag: 'Setup',
-      link: '/docs/installation',
+      link: '/documentation',
     },
     {
       title: 'API Reference',
       desc: 'Integrate CentralCore EMR with third-party systems and hospital devices.',
       icon: '🧩',
       tag: 'Developers',
-      link: '/docs/api',
+      link: '/documentation',
     },
     {
       title: 'Video Tutorials',
       desc: 'Learn how to use CentralCore EMR with easy-to-follow video lessons.',
       icon: '🎥',
       tag: 'Training',
-      link: '/resources/videos',
+      link: '/documentation',
     },
     {
       title: 'Support Center',
@@ -73,7 +73,7 @@ export default function ResourcesPage() {
       desc: "See what's new in the latest CentralCore EMR updates.",
       icon: '📝',
       tag: 'Updates',
-      link: '/resources/releases',
+      link: '/documentation',
     },
   ];
 
@@ -98,7 +98,7 @@ export default function ResourcesPage() {
 
           <div className="flex flex-wrap gap-3.5 pt-1">
             <Link
-              href="/docs"
+              href="/documentation"
               className="bg-[#0A1628] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
             >
               Browse Documentation
