@@ -4,14 +4,40 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import type { LicenseTierPrice } from "@/app/api/admin/pricing/route";
 
 type CurrencyCode = "NGN" | "USD";
 type PlanCode = "starter" | "pro" | "enterprise";
 type BillingCycle = "monthly" | "yearly";
 
-const NGN_PER_USD = 1600;
 const VAT_RATE = 0.075;
-const YEARLY_DISCOUNT_RATE = 0.2; // 20% discount on 12-month billing
+
+const DEFAULT_ADMIN_TIERS: Record<PlanCode, LicenseTierPrice> = {
+  starter: {
+    id: "starter",
+    name: "Starter",
+    monthlyNgn: 25000,
+    monthlyUsd: 5,
+    yearlyDiscountPercent: 20,
+    description: "For small clinics. Maximum of 3 computers only.",
+  },
+  pro: {
+    id: "pro",
+    name: "Pro",
+    monthlyNgn: 45000,
+    monthlyUsd: 10,
+    yearlyDiscountPercent: 20,
+    description: "For growing hospitals. Maximum of 8 systems only.",
+  },
+  enterprise: {
+    id: "enterprise",
+    name: "Enterprise",
+    monthlyNgn: 75000,
+    monthlyUsd: 15,
+    yearlyDiscountPercent: 20,
+    description: "For large institutions. Unlimited systems.",
+  },
+};
 
 function detectLocalCurrency(): CurrencyCode {
   if (typeof window === "undefined") return "NGN";
@@ -39,6 +65,8 @@ export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [plan, setPlan] = useState<PlanCode>("pro");
   const [quantity, setQuantity] = useState(1);
+  const [pricingTiers, setPricingTiers] =
+    useState<Record<PlanCode, LicenseTierPrice>>(DEFAULT_ADMIN_TIERS);
 
   const [email, setEmail] = useState("");
   const [companyName, setCompanyName] = useState("");
@@ -59,11 +87,49 @@ export default function PricingPage() {
     setCurrency(detectLocalCurrency());
   }, []);
 
-  const planPricesUSD: Record<PlanCode, number> = {
-    starter: 5,
-    pro: 10,
-    enterprise: 15,
-  };
+  useEffect(() => {
+    let active = true;
+
+    async function loadAdminPricing() {
+      try {
+        const res = await fetch("/api/admin/pricing", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!active || !Array.isArray(data?.tiers)) return;
+
+        setPricingTiers((prev) => {
+          const next = { ...prev };
+          for (const raw of data.tiers) {
+            const key = String(raw?.id || "").toLowerCase() as PlanCode;
+            if (key === "starter" || key === "pro" || key === "enterprise") {
+              next[key] = {
+                id: key,
+                name: String(raw.name || prev[key].name),
+                monthlyNgn: Math.max(0, Number(raw.monthlyNgn ?? prev[key].monthlyNgn)),
+                monthlyUsd: Math.max(0, Number(raw.monthlyUsd ?? prev[key].monthlyUsd)),
+                yearlyDiscountPercent: Math.min(
+                  80,
+                  Math.max(
+                    0,
+                    Number(raw.yearlyDiscountPercent ?? prev[key].yearlyDiscountPercent)
+                  )
+                ),
+                description: String(raw.description || prev[key].description),
+              };
+            }
+          }
+          return next;
+        });
+      } catch {
+        // Keep defaults if request fails
+      }
+    }
+
+    loadAdminPricing();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const planMaxQuantity: Record<PlanCode, number> = {
     starter: 3,
@@ -71,11 +137,14 @@ export default function PricingPage() {
     enterprise: 100,
   };
 
-  const toActiveCurrency = (usdAmount: number): number => {
-    if (currency === "NGN") {
-      return Math.round(usdAmount * NGN_PER_USD);
-    }
-    return Number(usdAmount.toFixed(2));
+  const getBaseMonthlyPrice = (planId: PlanCode): number => {
+    const tier = pricingTiers[planId];
+    return currency === "NGN" ? tier.monthlyNgn : tier.monthlyUsd;
+  };
+
+  const getYearlyDiscountRate = (planId: PlanCode): number => {
+    const pct = pricingTiers[planId]?.yearlyDiscountPercent ?? 20;
+    return Math.min(0.8, Math.max(0, pct / 100));
   };
 
   const formatMoney = (amountInActiveCurrency: number): string => {
@@ -94,16 +163,17 @@ export default function PricingPage() {
     currency === "NGN" ? Math.round(val) : Number(val.toFixed(2));
 
   const monthsCount = billingCycle === "yearly" ? 12 : 1;
-  const unitPrice = toActiveCurrency(planPricesUSD[plan]);
+  const activeDiscountRate = getYearlyDiscountRate(plan);
+  const unitPrice = roundMoney(getBaseMonthlyPrice(plan));
   const effectiveMonthlyUnitPrice =
     billingCycle === "yearly"
-      ? roundMoney(unitPrice * (1 - YEARLY_DISCOUNT_RATE))
+      ? roundMoney(unitPrice * (1 - activeDiscountRate))
       : unitPrice;
 
   const grossAmount = roundMoney(unitPrice * quantity * monthsCount);
   const yearlyDiscountAmount =
     billingCycle === "yearly"
-      ? roundMoney(grossAmount * YEARLY_DISCOUNT_RATE)
+      ? roundMoney(grossAmount * activeDiscountRate)
       : 0;
 
   const afterYearlyAmount = roundMoney(grossAmount - yearlyDiscountAmount);
@@ -115,7 +185,7 @@ export default function PricingPage() {
         (afterYearlyAmount * Number(appliedCoupon.value || 0)) / 100;
       couponDiscountAmount = roundMoney(rawDiscount);
     } else if (appliedCoupon.type === "fixed") {
-      const perSystem = toActiveCurrency(Number(appliedCoupon.value || 0));
+      const perSystem = roundMoney(Number(appliedCoupon.value || 0));
       const rawDiscount = perSystem * quantity * monthsCount;
       couponDiscountAmount = roundMoney(rawDiscount);
     }
@@ -164,7 +234,7 @@ export default function PricingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           couponCode: code,
-          amount: Number(planPricesUSD[plan] * quantity * monthsCount) || 0,
+          amount: Number(unitPrice * quantity * monthsCount) || 0,
           currency,
           billingCycle,
         }),
@@ -274,19 +344,13 @@ export default function PricingPage() {
 
   const plans: Array<{
     id: PlanCode;
-    title: string;
-    usdRate: number;
     unitLabel: string;
-    desc: string;
     features: string[];
     highlight?: boolean;
   }> = [
     {
       id: "starter",
-      title: "Starter",
-      usdRate: 5,
       unitLabel: "computer",
-      desc: "For small clinics. Maximum of 3 computers only.",
       features: [
         "Complete EMR Suite",
         "All modules included",
@@ -297,10 +361,7 @@ export default function PricingPage() {
     },
     {
       id: "pro",
-      title: "Pro",
-      usdRate: 10,
       unitLabel: "system",
-      desc: "For growing hospitals. Maximum of 8 systems only.",
       features: [
         "Complete EMR Suite",
         "All modules included",
@@ -312,10 +373,7 @@ export default function PricingPage() {
     },
     {
       id: "enterprise",
-      title: "Enterprise",
-      usdRate: 15,
       unitLabel: "system",
-      desc: "For large institutions. Unlimited systems.",
       features: [
         "Complete EMR Suite",
         "All modules included",
@@ -325,6 +383,8 @@ export default function PricingPage() {
       ],
     },
   ];
+
+  const selectedDiscountPct = pricingTiers[plan]?.yearlyDiscountPercent ?? 20;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#0A1628]">
@@ -394,7 +454,7 @@ export default function PricingPage() {
                     : "text-slate-600 hover:text-[#0A1628]"
                 }`}
               >
-                Yearly (Save 20%)
+                Yearly (Save {selectedDiscountPct}%)
               </button>
             </div>
           </div>
@@ -419,7 +479,9 @@ export default function PricingPage() {
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center max-w-3xl mx-auto space-y-3">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
-              {billingCycle === "yearly" ? "Yearly Plans (20% Off)" : "Monthly Plans"}
+              {billingCycle === "yearly"
+                ? `Yearly Plans (${selectedDiscountPct}% Off)`
+                : "Monthly Plans"}
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
               Choose Your License
@@ -428,10 +490,12 @@ export default function PricingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {plans.map((p) => {
-              const basePlanPrice = toActiveCurrency(p.usdRate);
+              const tierData = pricingTiers[p.id];
+              const basePlanPrice = roundMoney(getBaseMonthlyPrice(p.id));
+              const tierDiscountRate = getYearlyDiscountRate(p.id);
               const displayedRate =
                 billingCycle === "yearly"
-                  ? roundMoney(basePlanPrice * (1 - YEARLY_DISCOUNT_RATE))
+                  ? roundMoney(basePlanPrice * (1 - tierDiscountRate))
                   : basePlanPrice;
               const formattedPrice = formatMoney(displayedRate);
               const isSelected = plan === p.id;
@@ -448,7 +512,7 @@ export default function PricingPage() {
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <h3 className="text-2xl sm:text-3xl font-bold text-[#0A1628]">
-                        {p.title}
+                        {tierData.name}
                       </h3>
                       {p.highlight && (
                         <span className="text-[11px] font-bold uppercase px-3 py-1 rounded-full bg-[#2563EB] text-white">
@@ -470,12 +534,12 @@ export default function PricingPage() {
                         <span className="line-through text-slate-400 mr-1.5">
                           {formatMoney(basePlanPrice)}/mo
                         </span>
-                        Save 20% billed annually
+                        Save {tierData.yearlyDiscountPercent}% billed annually
                       </p>
                     )}
 
                     <p className="text-sm sm:text-base text-slate-600 mb-6">
-                      {p.desc}
+                      {tierData.description}
                     </p>
 
                     <ul className="space-y-3 mb-8 text-sm text-slate-700">
@@ -524,7 +588,7 @@ export default function PricingPage() {
               </h2>
               <p className="mt-2 text-sm sm:text-base text-slate-600">
                 {billingCycle === "yearly"
-                  ? "Yearly subscription (20% off)"
+                  ? `Yearly subscription (${selectedDiscountPct}% off)`
                   : "Monthly subscription"}{" "}
                 &bull; Billed per computer/system &bull; Auto local currency (
                 {currency})
@@ -572,11 +636,12 @@ export default function PricingPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-[#0A1628]">Pay Yearly</span>
                     <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Save 20%
+                      Save {selectedDiscountPct}%
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1.5 m-0">
-                    12 months billed once with a 20% annual discount.
+                    12 months billed once with a {selectedDiscountPct}% annual
+                    discount.
                   </p>
                 </button>
               </div>
@@ -600,16 +665,18 @@ export default function PricingPage() {
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="text-2xl">🚀</span>
-                    <h3 className="text-lg font-bold text-[#0A1628]">Starter</h3>
+                    <h3 className="text-lg font-bold text-[#0A1628]">
+                      {pricingTiers.starter.name}
+                    </h3>
                   </div>
                   <p className="text-[#2563EB] font-extrabold mt-2">
                     {formatMoney(
                       billingCycle === "yearly"
                         ? roundMoney(
-                            toActiveCurrency(planPricesUSD.starter) *
-                              (1 - YEARLY_DISCOUNT_RATE)
+                            getBaseMonthlyPrice("starter") *
+                              (1 - getYearlyDiscountRate("starter"))
                           )
-                        : toActiveCurrency(planPricesUSD.starter)
+                        : getBaseMonthlyPrice("starter")
                     )}{" "}
                     / computer / month
                   </p>
@@ -635,16 +702,18 @@ export default function PricingPage() {
                   </span>
                   <div className="flex items-center gap-2.5 mt-1">
                     <span className="text-2xl">💼</span>
-                    <h3 className="text-lg font-bold text-[#0A1628]">Pro</h3>
+                    <h3 className="text-lg font-bold text-[#0A1628]">
+                      {pricingTiers.pro.name}
+                    </h3>
                   </div>
                   <p className="text-[#2563EB] font-extrabold mt-2">
                     {formatMoney(
                       billingCycle === "yearly"
                         ? roundMoney(
-                            toActiveCurrency(planPricesUSD.pro) *
-                              (1 - YEARLY_DISCOUNT_RATE)
+                            getBaseMonthlyPrice("pro") *
+                              (1 - getYearlyDiscountRate("pro"))
                           )
-                        : toActiveCurrency(planPricesUSD.pro)
+                        : getBaseMonthlyPrice("pro")
                     )}{" "}
                     / system / month
                   </p>
@@ -668,17 +737,17 @@ export default function PricingPage() {
                   <div className="flex items-center gap-2.5">
                     <span className="text-2xl">🏥</span>
                     <h3 className="text-lg font-bold text-[#0A1628]">
-                      Enterprise
+                      {pricingTiers.enterprise.name}
                     </h3>
                   </div>
                   <p className="text-[#2563EB] font-extrabold mt-2">
                     {formatMoney(
                       billingCycle === "yearly"
                         ? roundMoney(
-                            toActiveCurrency(planPricesUSD.enterprise) *
-                              (1 - YEARLY_DISCOUNT_RATE)
+                            getBaseMonthlyPrice("enterprise") *
+                              (1 - getYearlyDiscountRate("enterprise"))
                           )
-                        : toActiveCurrency(planPricesUSD.enterprise)
+                        : getBaseMonthlyPrice("enterprise")
                     )}{" "}
                     / system / month
                   </p>
@@ -766,9 +835,7 @@ export default function PricingPage() {
                   Applied <strong>{appliedCoupon.code}</strong> &mdash;{" "}
                   {appliedCoupon.type === "percentage"
                     ? `${appliedCoupon.value}% off`
-                    : `${formatMoney(
-                        toActiveCurrency(Number(appliedCoupon.value || 0))
-                      )} off × ${quantity}`}
+                    : `${formatMoney(Number(appliedCoupon.value || 0))} off × ${quantity}`}
                 </p>
               )}
 
@@ -794,7 +861,7 @@ export default function PricingPage() {
 
               {yearlyDiscountAmount > 0 && (
                 <div className="flex justify-between text-base sm:text-lg text-emerald-700 font-medium">
-                  <span>Yearly Discount (20% off)</span>
+                  <span>Yearly Discount ({selectedDiscountPct}% off)</span>
                   <span>-{formatMoney(yearlyDiscountAmount)}</span>
                 </div>
               )}

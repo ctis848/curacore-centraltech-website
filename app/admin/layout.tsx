@@ -17,6 +17,7 @@ import {
   UserGroupIcon,
   BuildingOfficeIcon,
   TagIcon,
+  CurrencyDollarIcon,
   Bars3Icon,
   XMarkIcon,
   DocumentTextIcon,
@@ -114,6 +115,11 @@ const navItems: NavGroup[] = [
   {
     section: "Management",
     items: [
+      {
+        label: "Pricing",
+        href: "/admin/pricing",
+        icon: CurrencyDollarIcon,
+      },
       { label: "Coupons", href: "/admin/coupons", icon: TagIcon },
       {
         label: "Cron Logs",
