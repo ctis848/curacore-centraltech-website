@@ -22,6 +22,7 @@ import {
   User,
   Wallet,
   Building2,
+  ChevronDown,
 } from "lucide-react";
 
 export default function ClientSidebar() {
@@ -34,37 +35,6 @@ export default function ClientSidebar() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [companyName, setCompanyName] = useState<string | null>(null);
   const [fullName, setFullName] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadUser() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.user) return;
-
-      const user = session.user;
-      setUserEmail(user.email || null);
-
-      const { data: profile } = await supabase
-        .from("Profile")
-        .select("company, fullname")
-        .eq("userid", user.id)
-        .single();
-
-      if (profile) {
-        setCompanyName(profile.company || null);
-        setFullName(profile.fullname || null);
-      }
-    }
-
-    loadUser();
-  }, [supabase]);
-
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    router.replace("/auth/client/login");
-  }
 
   const sections = [
     {
@@ -113,6 +83,54 @@ export default function ClientSidebar() {
       items: [{ href: "/client/support", label: "Contact Support", icon: Headphones }],
     },
   ];
+
+  const getActiveSectionTitle = () =>
+    sections.find((sec) => sec.items.some((item) => pathname === item.href))?.title ?? null;
+
+  const [openSection, setOpenSection] = useState<string | null>(() => getActiveSectionTitle());
+
+  // Sync open category when route changes
+  useEffect(() => {
+    const activeSec = getActiveSectionTitle();
+    if (activeSec) {
+      setOpenSection(activeSec);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    async function loadUser() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user) return;
+
+      const user = session.user;
+      setUserEmail(user.email || null);
+
+      const { data: profile } = await supabase
+        .from("Profile")
+        .select("company, fullname")
+        .eq("userid", user.id)
+        .single();
+
+      if (profile) {
+        setCompanyName(profile.company || null);
+        setFullName(profile.fullname || null);
+      }
+    }
+
+    loadUser();
+  }, [supabase]);
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.replace("/auth/client/login");
+  }
+
+  function toggleSection(title: string) {
+    setOpenSection((prev) => (prev === title ? null : title));
+  }
 
   const isActive = (href: string) => pathname === href;
 
@@ -163,63 +181,79 @@ export default function ClientSidebar() {
           )}
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 px-3 py-5 overflow-y-auto space-y-6">
+        {/* Navigation + Logout directly below Support */}
+        <nav className="flex-1 px-3 py-5 overflow-y-auto space-y-4">
           {sections.map((section) => {
             const SectionIcon = section.icon;
+            const isExpanded = openSection === section.title;
 
             return (
-              <div key={section.title}>
-                {/* Section Title */}
-                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2 flex items-center gap-2">
-                  <SectionIcon size={13} className="text-[#2563EB]" />
-                  {section.title}
-                </div>
+              <div key={section.title} className="space-y-1">
+                {/* Category Toggle Button (auto-closes other categories) */}
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.title)}
+                  aria-expanded={isExpanded}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 hover:text-[#0A1628] hover:bg-slate-100/80 uppercase tracking-wider transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <SectionIcon size={13} className="text-[#2563EB] shrink-0" />
+                    <span className="truncate">{section.title}</span>
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`text-slate-400 shrink-0 transition-transform duration-200 ${
+                      isExpanded ? "rotate-180 text-[#2563EB]" : ""
+                    }`}
+                  />
+                </button>
 
-                {/* Items */}
-                <div className="space-y-1">
-                  {section.items.map((item) => {
-                    const active = isActive(item.href);
-                    const Icon = item.icon;
+                {/* Collapsible Items */}
+                {isExpanded && (
+                  <div className="space-y-1 pt-0.5">
+                    {section.items.map((item) => {
+                      const active = isActive(item.href);
+                      const Icon = item.icon;
 
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setOpen(false)}
-                        className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all
-                          ${
-                            active
-                              ? "bg-blue-50 text-[#2563EB] border border-blue-200"
-                              : "text-slate-700 hover:bg-slate-100 hover:text-[#0A1628]"
-                          }
-                        `}
-                      >
-                        <Icon
-                          size={15}
-                          className={active ? "text-[#2563EB]" : "text-slate-500"}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setOpen(false)}
+                          className={`flex items-center gap-3 pl-6 pr-3.5 py-2 rounded-xl text-xs font-bold transition-all
+                            ${
+                              active
+                                ? "bg-blue-50 text-[#2563EB] border border-blue-200"
+                                : "text-slate-700 hover:bg-slate-100 hover:text-[#0A1628]"
+                            }
+                          `}
+                        >
+                          <Icon
+                            size={15}
+                            className={active ? "text-[#2563EB]" : "text-slate-500"}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
-        </nav>
 
-        {/* Logout */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full px-4 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 text-xs font-bold flex items-center justify-center gap-2 text-white shadow-2xs transition"
-          >
-            <LogOut size={16} />
-            Logout
-          </button>
-        </div>
+          {/* Logout placed directly below the Support section */}
+          <div className="pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full px-4 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 text-xs font-bold flex items-center justify-center gap-2 text-white shadow-2xs transition cursor-pointer"
+            >
+              <LogOut size={16} />
+              Logout
+            </button>
+          </div>
+        </nav>
       </aside>
     </>
   );

@@ -3,7 +3,8 @@
 import type { ReactNode, ElementType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 import {
   HomeIcon,
@@ -22,6 +23,7 @@ import {
   WrenchScrewdriverIcon,
   ChevronDownIcon,
   ClipboardDocumentCheckIcon,
+  ArrowRightOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 
 /* -----------------------------
@@ -127,17 +129,6 @@ const navItems: NavGroup[] = [
       },
     ],
   },
-  {
-    section: "Account",
-    items: [
-      {
-        label: "Logout",
-        href: "/api/auth/admin-logout",
-        icon: XMarkIcon,
-        logout: true,
-      },
-    ],
-  },
 ];
 
 /* -----------------------------
@@ -145,23 +136,59 @@ const navItems: NavGroup[] = [
 ------------------------------*/
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
+  const supabase = supabaseBrowser();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const getActiveSection = () => {
+    const match = navItems.find((group) =>
+      group.items.some((item) =>
+        item.href === "/admin"
+          ? pathname === "/admin"
+          : pathname.startsWith(item.href)
+      )
+    );
+    return match?.section ?? null;
+  };
 
+  const [openSection, setOpenSection] = useState<string | null>(() =>
+    getActiveSection()
+  );
+
+  // Automatically open the category for the active route when pathname changes
+  useEffect(() => {
+    const activeSec = getActiveSection();
+    if (activeSec) {
+      setOpenSection(activeSec);
+    }
+  }, [pathname]);
+
+  // Clicking a category opens it and automatically closes any other open category
   const toggleSection = (section: string) => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
+    setOpenSection((prev) => (prev === section ? null : section));
   };
 
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
     return pathname.startsWith(href);
   };
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
+    try {
+      await supabase.auth.signOut().catch(() => {});
+      await fetch("/api/auth/admin-logout", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => {});
+    } finally {
+      window.location.href = "/auth/admin/login";
+    }
+  }
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-[#0A1628]">
@@ -189,7 +216,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setCollapsed(!collapsed)}
             aria-label="Toggle sidebar"
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 transition"
+            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 transition cursor-pointer"
           >
             <Bars3Icon className="w-5 h-5 text-[#0A1628]" />
           </button>
@@ -197,41 +224,42 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
         {/* NAVIGATION */}
         <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
-          {navItems.map((group, index) => {
-            const isOpen = openSections[group.section] ?? true;
+          {navItems.map((group) => {
+            const isOpen = openSection === group.section;
+            const visibleItems = group.items.filter(
+              (item) => !item.roles || item.roles.includes(userRole)
+            );
+
+            if (visibleItems.length === 0) return null;
 
             return (
-              <div key={index} className="mb-2">
+              <div key={group.section} className="mb-2">
                 {/* SECTION HEADER */}
                 <button
                   type="button"
                   onClick={() => toggleSection(group.section)}
-                  className="flex items-center justify-between w-full px-3 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-100 rounded-xl transition"
+                  aria-expanded={isOpen}
+                  className="flex items-center justify-between w-full px-3 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-100 rounded-xl transition cursor-pointer"
                 >
                   {!collapsed && <span>{group.section}</span>}
                   <ChevronDownIcon
-                    className={`w-4 h-4 text-slate-500 transition-transform ${
-                      isOpen ? "rotate-180" : "rotate-0"
+                    className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-[#2563EB]" : "rotate-0"
                     }`}
                   />
                 </button>
 
                 {/* SECTION ITEMS */}
-                <div
-                  className={`overflow-hidden transition-all duration-300 space-y-1 mt-1 ${
-                    isOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-                  }`}
-                >
-                  {group.items
-                    .filter(
-                      (item) => !item.roles || item.roles.includes(userRole)
-                    )
-                    .map((item) => {
+                {isOpen && (
+                  <div className="space-y-1 mt-1">
+                    {visibleItems.map((item) => {
                       const active = isActive(item.href);
                       const Icon = item.icon;
 
-                      const content = (
-                        <div
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
                           className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                             active
                               ? "bg-[#0A1628] text-white shadow-2xs"
@@ -246,34 +274,27 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                           {!collapsed && (
                             <span className="truncate">{item.label}</span>
                           )}
-                        </div>
-                      );
-
-                      if (item.logout) {
-                        return (
-                          <form
-                            key={item.href}
-                            action="/auth/admin/login"
-                            method="POST"
-                            className="w-full"
-                          >
-                            <button type="submit" className="w-full text-left">
-                              {content}
-                            </button>
-                          </form>
-                        );
-                      }
-
-                      return (
-                        <Link key={item.href} href={item.href}>
-                          {content}
                         </Link>
                       );
                     })}
-                </div>
+                  </div>
+                )}
               </div>
             );
           })}
+
+          {/* Logout placed directly below the nav sections */}
+          <div className="pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 disabled:opacity-60 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+            >
+              <ArrowRightOnRectangleIcon className="w-4 h-4 shrink-0" />
+              {!collapsed && <span>{loggingOut ? "Logging out..." : "Logout"}</span>}
+            </button>
+          </div>
         </nav>
       </aside>
 
@@ -295,72 +316,76 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
-            {navItems.map((group, index) => (
-              <div key={index}>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mt-3 mb-1 px-3">
-                  {group.section}
-                </div>
+            {navItems.map((group) => {
+              const isOpen = openSection === group.section;
+              const visibleItems = group.items.filter(
+                (item) => !item.roles || item.roles.includes(userRole)
+              );
 
-                <div className="space-y-1">
-                  {group.items
-                    .filter(
-                      (item) => !item.roles || item.roles.includes(userRole)
-                    )
-                    .map((item) => {
-                      const active = isActive(item.href);
-                      const Icon = item.icon;
+              if (visibleItems.length === 0) return null;
 
-                      if (item.logout) {
+              return (
+                <div key={group.section}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(group.section)}
+                    aria-expanded={isOpen}
+                    className="flex items-center justify-between w-full px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-500 hover:bg-slate-100 rounded-xl mt-2 mb-1 transition"
+                  >
+                    <span>{group.section}</span>
+                    <ChevronDownIcon
+                      className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                        isOpen ? "rotate-180 text-[#2563EB]" : "rotate-0"
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="space-y-1">
+                      {visibleItems.map((item) => {
+                        const active = isActive(item.href);
+                        const Icon = item.icon;
+
                         return (
-                          <form
+                          <Link
                             key={item.href}
-                            action="/auth/admin/login"
-                            method="POST"
-                            className="w-full"
-                          >
-                            <button
-                              type="submit"
-                              onClick={() => setMobileOpen(false)}
-                              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold w-full text-left transition ${
-                                active
-                                  ? "bg-[#0A1628] text-white"
-                                  : "text-slate-700 hover:bg-slate-100"
-                              }`}
-                            >
-                              <Icon
-                                className={`w-5 h-5 ${
-                                  active ? "text-[#2563EB]" : "text-slate-500"
-                                }`}
-                              />
-                              {item.label}
-                            </button>
-                          </form>
-                        );
-                      }
-
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
-                            active
-                              ? "bg-[#0A1628] text-white"
-                              : "text-slate-700 hover:bg-slate-100"
-                          }`}
-                        >
-                          <Icon
-                            className={`w-5 h-5 ${
-                              active ? "text-[#2563EB]" : "text-slate-500"
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
+                              active
+                                ? "bg-[#0A1628] text-white"
+                                : "text-slate-700 hover:bg-slate-100"
                             }`}
-                          />
-                          {item.label}
-                        </Link>
-                      );
-                    })}
+                          >
+                            <Icon
+                              className={`w-5 h-5 ${
+                                active ? "text-[#2563EB]" : "text-slate-500"
+                              }`}
+                            />
+                            {item.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
+
+            <div className="pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => {
+                  setMobileOpen(false);
+                  handleLogout();
+                }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 disabled:opacity-60 text-xs font-bold text-white shadow-2xs transition"
+              >
+                <ArrowRightOnRectangleIcon className="w-4 h-4" />
+                <span>{loggingOut ? "Logging out..." : "Logout"}</span>
+              </button>
+            </div>
           </nav>
         </aside>
       )}
