@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import PortalRoleToggle from "@/components/PortalRoleToggle";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -40,7 +41,17 @@ export default function ClientLogin() {
         return;
       }
 
-      router.push("/client");
+      const params =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search)
+          : null;
+      const nextPath = params?.get("next");
+      const safeNext =
+        nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+          ? nextPath
+          : "/client";
+
+      router.push(safeNext);
     } catch (err) {
       console.error("Login error:", err);
       setErrorMsg("Network error. Please try again.");
@@ -65,7 +76,8 @@ export default function ClientLogin() {
             Client Portal <span className="text-[#2563EB]">Login</span>
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto m-0">
-            Sign in to access your licenses, workstation activations, billing, and invoices.
+            Sign in to access your licenses, workstation activations, billing,
+            and invoices.
           </p>
           <div className="pt-2 flex justify-center">
             <PortalRoleToggle />
@@ -81,7 +93,7 @@ export default function ClientLogin() {
           </h2>
 
           {errorMsg && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold text-center p-3.5 rounded-xl mb-4">
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold text-center p-3.5 rounded-xl mb-4">
               {errorMsg}
             </div>
           )}
@@ -122,7 +134,7 @@ export default function ClientLogin() {
               <button
                 type="button"
                 onClick={() => router.push("/auth/client/forgot-password")}
-                className="text-xs font-bold text-[#2563EB] hover:underline"
+                className="text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
               >
                 Forgot password?
               </button>
@@ -132,7 +144,7 @@ export default function ClientLogin() {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
+              className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition cursor-pointer ${
                 loading
                   ? "bg-slate-400 cursor-not-allowed text-white"
                   : "bg-[#0A1628] hover:bg-slate-800 text-white"
@@ -148,13 +160,16 @@ export default function ClientLogin() {
             <button
               type="button"
               onClick={() => router.push("/auth/client/signup")}
-              className="font-bold text-[#2563EB] hover:underline"
+              className="font-bold text-[#2563EB] hover:underline cursor-pointer"
             >
               Create one
             </button>
           </p>
         </div>
       </main>
+
+      {/* GLOBAL FOOTER */}
+      <Footer />
     </div>
   );
 }

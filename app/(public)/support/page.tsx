@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -17,7 +18,52 @@ const navLinks = [
 
 export default function SupportPage() {
   const pathname = usePathname() ?? "/support";
+  const router = useRouter();
+  const supabase = supabaseBrowser();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkSession() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (active) {
+        setHasSession(Boolean(session?.user));
+      }
+    }
+
+    checkSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) {
+        setHasSession(Boolean(session?.user));
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  async function handlePortalAccess() {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (session?.user) {
+      router.push("/client");
+    } else {
+      router.push("/auth/client/login?next=/client");
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-[#0A1628]">
@@ -256,17 +302,18 @@ export default function SupportPage() {
           </h2>
 
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed m-0">
-            Access your client portal to check active licenses, submit service
-            requests, or contact our team directly.
+            Sign in with your client credentials to check active licenses, submit
+            service requests, or contact our team directly.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
-            <Link
-              href="/client"
-              className="bg-[#2563EB] hover:bg-blue-700 text-white px-8 py-4 rounded-full text-sm sm:text-base font-bold shadow-2xs transition"
+            <button
+              type="button"
+              onClick={handlePortalAccess}
+              className="bg-[#2563EB] hover:bg-blue-700 text-white px-8 py-4 rounded-full text-sm sm:text-base font-bold shadow-2xs transition cursor-pointer"
             >
-              Go to Client Portal
-            </Link>
+              {hasSession ? "Go to Client Portal" : "Client Login & Portal"}
+            </button>
             <Link
               href="/contact"
               className="bg-[#0A1628] hover:bg-slate-800 text-white px-8 py-4 rounded-full text-sm sm:text-base font-bold shadow-2xs transition"

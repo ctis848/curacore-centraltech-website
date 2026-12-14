@@ -52,7 +52,8 @@ export default function AdminLoginPage() {
             CentralCore Admin <span className="text-[#2563EB]">Portal</span>
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto m-0">
-            Sign in with your administrator credentials to manage organizations, licenses, billing, and support.
+            Sign in with your administrator credentials to manage organizations,
+            licenses, billing, and support.
           </p>
           <div className="pt-2 flex justify-center">
             <PortalRoleToggle />
@@ -120,7 +121,7 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition ${
+              className={`w-full py-3.5 px-6 text-sm font-bold rounded-full shadow-2xs transition cursor-pointer ${
                 loading
                   ? "bg-slate-400 cursor-not-allowed text-white"
                   : "bg-[#0A1628] hover:bg-slate-800 text-white"
@@ -132,10 +133,7 @@ export default function AdminLoginPage() {
 
           {/* RETURN TO HOME */}
           <p className="text-center text-xs text-slate-600 mt-6 m-0">
-            <a
-              href="/"
-              className="font-bold text-[#2563EB] hover:underline"
-            >
+            <a href="/" className="font-bold text-[#2563EB] hover:underline">
               Return to Home Page
             </a>
           </p>
