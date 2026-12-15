@@ -6,22 +6,42 @@ export default function ImageProtectionGuard() {
   const [obscured, setObscured] = useState(false);
 
   useEffect(() => {
+    let longPressTimer: number | undefined;
+
+    const isProtectedElement = (el: HTMLElement | null) =>
+      Boolean(
+        el &&
+          (el.tagName === "IMG" ||
+            el.tagName === "CANVAS" ||
+            el.closest("picture") ||
+            el.closest("[data-protected-media='true']"))
+      );
+
     const handleContextMenu = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target) return;
-
-      if (
-        target.tagName === "IMG" ||
-        target.closest("picture") ||
-        target.closest("[data-protected-media='true']")
-      ) {
+      if (isProtectedElement(target)) {
         e.preventDefault();
       }
     };
 
+    const handleTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!isProtectedElement(target)) return;
+
+      window.clearTimeout(longPressTimer);
+      longPressTimer = window.setTimeout(() => {
+        setObscured(true);
+        window.setTimeout(() => setObscured(false), 1200);
+      }, 450);
+    };
+
+    const clearLongPress = () => {
+      window.clearTimeout(longPressTimer);
+    };
+
     const handleDragStart = (e: DragEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.tagName === "IMG") {
+      if (isProtectedElement(target)) {
         e.preventDefault();
       }
     };
@@ -55,21 +75,33 @@ export default function ImageProtectionGuard() {
     };
     const handleBlur = () => setObscured(true);
     const handleFocus = () => setObscured(false);
+    const handlePageHide = () => setObscured(true);
 
     document.addEventListener("contextmenu", handleContextMenu);
+    document.addEventListener("touchstart", handleTouchStart, { passive: true });
+    document.addEventListener("touchend", clearLongPress);
+    document.addEventListener("touchmove", clearLongPress);
+    document.addEventListener("touchcancel", clearLongPress);
     document.addEventListener("dragstart", handleDragStart);
     window.addEventListener("keydown", handleKeyDown);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleBlur);
     window.addEventListener("focus", handleFocus);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
+      window.clearTimeout(longPressTimer);
       document.removeEventListener("contextmenu", handleContextMenu);
+      document.removeEventListener("touchstart", handleTouchStart);
+      document.removeEventListener("touchend", clearLongPress);
+      document.removeEventListener("touchmove", clearLongPress);
+      document.removeEventListener("touchcancel", clearLongPress);
       document.removeEventListener("dragstart", handleDragStart);
       window.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleBlur);
       window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pagehide", handlePageHide);
     };
   }, []);
 

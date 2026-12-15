@@ -12,6 +12,7 @@ const images = [
   { src: "/emr-5.jpg", alt: "CentralCore EMR Dashboard" },
   { src: "/emr-6.jpg", alt: "CentralCore EMR Interface" },
   { src: "/emr-7.jpg", alt: "CentralCore EMR Interface" },
+  { src: "/emr-8.jpg", alt: "CentralCore EMR Interface" },
 ];
 
 function ProtectedCarouselCanvas({

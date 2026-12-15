@@ -4,12 +4,13 @@ import { useEffect, useRef } from "react";
 
 const FALLBACK_IMAGE = "/hero-clinician.png";
 
-type ProtectedCanvasGraphicProps = {
+export type ProtectedCanvasGraphicProps = {
   src: string;
   alt: string;
   title: string;
   icon: string;
   fallbackSrc?: string;
+  watermarkOpacity?: number;
 };
 
 export default function ProtectedCanvasGraphic({
@@ -18,6 +19,7 @@ export default function ProtectedCanvasGraphic({
   title,
   icon,
   fallbackSrc = FALLBACK_IMAGE,
+  watermarkOpacity = 0.18,
 }: ProtectedCanvasGraphicProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -25,6 +27,31 @@ export default function ProtectedCanvasGraphic({
     let cancelled = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const clampedOpacity = Math.min(0.45, Math.max(0.03, watermarkOpacity));
+
+    const drawCanvasWatermark = (
+      ctx: CanvasRenderingContext2D,
+      width: number,
+      height: number
+    ) => {
+      ctx.save();
+      ctx.globalAlpha = clampedOpacity;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `bold ${Math.max(14, Math.round(width * 0.024))}px system-ui, sans-serif`;
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(-0.35);
+
+      const stepX = Math.max(220, Math.round(width * 0.36));
+      const stepY = Math.max(110, Math.round(height * 0.24));
+
+      for (let y = -height; y <= height; y += stepY) {
+        for (let x = -width; x <= width; x += stepX) {
+          ctx.fillText("© CENTRALCORE • CTIS", x, y);
+        }
+      }
+      ctx.restore();
+    };
 
     const drawStyledCard = (targetCanvas: HTMLCanvasElement) => {
       const ctx = targetCanvas.getContext("2d");
@@ -59,6 +86,8 @@ export default function ProtectedCanvasGraphic({
       ctx.fillStyle = "rgba(226, 232, 240, 0.9)";
       ctx.font = `${Math.max(13, Math.round(width * 0.022))}px system-ui, sans-serif`;
       ctx.fillText("CentralCore Enterprise Solutions", 36, height * 0.54);
+
+      drawCanvasWatermark(ctx, width, height);
     };
 
     const drawImageToCanvas = (imgSrc: string, triedFallback: boolean) => {
@@ -91,6 +120,7 @@ export default function ProtectedCanvasGraphic({
 
         targetCtx.clearRect(0, 0, width, height);
         targetCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        drawCanvasWatermark(targetCtx, width, height);
       };
 
       img.onerror = () => {
@@ -110,7 +140,7 @@ export default function ProtectedCanvasGraphic({
     return () => {
       cancelled = true;
     };
-  }, [src, title, icon, fallbackSrc]);
+  }, [src, title, icon, fallbackSrc, watermarkOpacity]);
 
   return (
     <canvas
