@@ -26,7 +26,7 @@ export default function ProtectedCanvasGraphic({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const drawStyledFallback = (targetCanvas: HTMLCanvasElement) => {
+    const drawStyledCard = (targetCanvas: HTMLCanvasElement) => {
       const ctx = targetCanvas.getContext("2d");
       if (!ctx) return;
 
@@ -98,7 +98,7 @@ export default function ProtectedCanvasGraphic({
         if (!triedFallback && imgSrc !== fallbackSrc) {
           drawImageToCanvas(fallbackSrc, true);
         } else {
-          drawStyledFallback(canvasRef.current);
+          drawStyledCard(canvasRef.current);
         }
       };
 
