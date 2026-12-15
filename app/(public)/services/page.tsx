@@ -136,7 +136,7 @@ export default function ServicesPage() {
               alt="CentralCore EMR Services"
               title="Implementation & Care"
               icon="🏥"
-              watermarkOpacity={0.18}
+              watermarkOpacity={0.24}
             />
 
             <div

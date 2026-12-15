@@ -123,7 +123,7 @@ export default function ResourcesPage() {
               alt="CentralCore EMR Resources"
               title="Resources & Documentation"
               icon="📘"
-              watermarkOpacity={0.18}
+              watermarkOpacity={0.24}
             />
 
             <div

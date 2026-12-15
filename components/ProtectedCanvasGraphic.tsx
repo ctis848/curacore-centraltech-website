@@ -19,7 +19,7 @@ export default function ProtectedCanvasGraphic({
   title,
   icon,
   fallbackSrc = FALLBACK_IMAGE,
-  watermarkOpacity = 0.18,
+  watermarkOpacity = 0.22,
 }: ProtectedCanvasGraphicProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -28,7 +28,7 @@ export default function ProtectedCanvasGraphic({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const clampedOpacity = Math.min(0.45, Math.max(0.03, watermarkOpacity));
+    const clampedOpacity = Math.min(0.45, Math.max(0.05, watermarkOpacity));
 
     const drawCanvasWatermark = (
       ctx: CanvasRenderingContext2D,
@@ -36,8 +36,6 @@ export default function ProtectedCanvasGraphic({
       height: number
     ) => {
       ctx.save();
-      ctx.globalAlpha = clampedOpacity;
-      ctx.fillStyle = "#FFFFFF";
       ctx.font = `bold ${Math.max(14, Math.round(width * 0.024))}px system-ui, sans-serif`;
       ctx.translate(width / 2, height / 2);
       ctx.rotate(-0.35);
@@ -47,6 +45,14 @@ export default function ProtectedCanvasGraphic({
 
       for (let y = -height; y <= height; y += stepY) {
         for (let x = -width; x <= width; x += stepX) {
+          // Dark offset shadow so text stays visible on bright white screens
+          ctx.globalAlpha = clampedOpacity * 0.75;
+          ctx.fillStyle = "#0A1628";
+          ctx.fillText("© CENTRALCORE • CTIS", x + 1, y + 1);
+
+          // Light pass so text stays visible on dark backgrounds
+          ctx.globalAlpha = clampedOpacity;
+          ctx.fillStyle = "#FFFFFF";
           ctx.fillText("© CENTRALCORE • CTIS", x, y);
         }
       }

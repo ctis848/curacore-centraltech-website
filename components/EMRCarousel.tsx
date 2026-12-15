@@ -15,6 +15,36 @@ const images = [
   { src: "/emr-8.jpg", alt: "CentralCore EMR Interface" },
 ];
 
+function drawCanvasWatermark(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  opacity = 0.22
+) {
+  ctx.save();
+  ctx.font = `bold ${Math.max(14, Math.round(width * 0.022))}px system-ui, sans-serif`;
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(-0.35);
+
+  const stepX = Math.max(220, Math.round(width * 0.34));
+  const stepY = Math.max(110, Math.round(height * 0.24));
+
+  for (let y = -height; y <= height; y += stepY) {
+    for (let x = -width; x <= width; x += stepX) {
+      // Dark offset pass for readability on bright screens
+      ctx.globalAlpha = opacity * 0.75;
+      ctx.fillStyle = "#0A1628";
+      ctx.fillText("© CENTRALCORE • CTIS", x + 1, y + 1);
+
+      // Light pass for readability on dark areas
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("© CENTRALCORE • CTIS", x, y);
+    }
+  }
+  ctx.restore();
+}
+
 function ProtectedCarouselCanvas({
   src,
   alt,
@@ -64,6 +94,7 @@ function ProtectedCarouselCanvas({
 
         targetCtx.clearRect(0, 0, width, height);
         targetCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        drawCanvasWatermark(targetCtx, width, height, 0.22);
       };
 
       img.onerror = () => {

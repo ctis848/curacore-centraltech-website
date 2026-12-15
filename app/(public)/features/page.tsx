@@ -136,7 +136,7 @@ export default function FeaturesPage() {
               alt="CentralCore EMR Features"
               title="Platform Features"
               icon="🩺"
-              watermarkOpacity={0.18}
+              watermarkOpacity={0.24}
             />
 
             <div

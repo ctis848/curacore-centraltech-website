@@ -331,7 +331,7 @@ export default function HomePage() {
                 title={currentSlide.tag}
                 icon={currentSlide.icon}
                 fallbackSrc={FALLBACK_IMAGE}
-                watermarkOpacity={0.18}
+                watermarkOpacity={0.24}
               />
 
               {/* Transparent Anti-Copy Shield */}

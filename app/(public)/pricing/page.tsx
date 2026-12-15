@@ -471,7 +471,7 @@ export default function PricingPage() {
               alt="CentralCore Pricing"
               title="Pricing & Licensing"
               icon="🏥"
-              watermarkOpacity={0.18}
+              watermarkOpacity={0.24}
             />
 
             <div
