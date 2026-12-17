@@ -68,7 +68,6 @@ function ProtectedCarouselCanvas({
       lastDrawnImageRef.current = img;
     };
 
-    // Keep the previous slide painted while the next one loads
     if (lastDrawnImageRef.current) {
       paintImage(lastDrawnImageRef.current);
     }
@@ -116,7 +115,6 @@ function ProtectedCarouselCanvas({
 export default function EMRCarousel() {
   const [index, setIndex] = useState(0);
 
-  // Auto-rotate every 4 seconds
   useEffect(() => {
     const interval = setInterval(() => {
       setIndex((prev) => (prev + 1) % images.length);
@@ -124,7 +122,6 @@ export default function EMRCarousel() {
     return () => clearInterval(interval);
   }, []);
 
-  // Preload the next slide in the background so transitions are immediate
   useEffect(() => {
     const nextItem = images[(index + 1) % images.length];
     if (!nextItem?.src) return;
@@ -140,7 +137,6 @@ export default function EMRCarousel() {
       onContextMenu={(e) => e.preventDefault()}
       className="relative w-full max-w-5xl mx-auto select-none"
     >
-      {/* Protected Canvas Container */}
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 bg-slate-100">
         <ProtectedCarouselCanvas
           src={currentImage.src}
@@ -153,17 +149,8 @@ export default function EMRCarousel() {
           onContextMenu={(e) => e.preventDefault()}
           className="absolute inset-0 z-10 bg-transparent"
         />
-
-        {/* Subtle Brand Badge */}
-        <div
-          aria-hidden="true"
-          className="absolute top-4 right-4 z-10 px-3 py-1 rounded-full bg-[#0A1628]/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/85 pointer-events-none"
-        >
-          &copy; CentralCore
-        </div>
       </div>
 
-      {/* Navigation dots */}
       <div className="flex justify-center mt-6 space-x-3">
         {images.map((_, i) => (
           <button

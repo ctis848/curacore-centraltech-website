@@ -1,32 +1,32 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import ProtectedCanvasGraphic from '@/components/ProtectedCanvasGraphic';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import ProtectedCanvasGraphic from "@/components/ProtectedCanvasGraphic";
 
-type CurrencyCode = 'NGN' | 'USD';
+type CurrencyCode = "NGN" | "USD";
 
 function detectLocalCurrency(): CurrencyCode {
-  if (typeof window === 'undefined') return 'NGN';
+  if (typeof window === "undefined") return "NGN";
   try {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const locale = (navigator.language || '').toLowerCase();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const locale = (navigator.language || "").toLowerCase();
     if (
-      timeZone.toLowerCase().includes('lagos') ||
-      timeZone.toLowerCase().includes('africa/') ||
-      locale.endsWith('-ng') ||
-      !locale.endsWith('-us')
+      timeZone.toLowerCase().includes("lagos") ||
+      timeZone.toLowerCase().includes("africa/") ||
+      locale.endsWith("-ng") ||
+      !locale.endsWith("-us")
     ) {
-      return 'NGN';
+      return "NGN";
     }
-    return 'USD';
+    return "USD";
   } catch {
-    return 'NGN';
+    return "NGN";
   }
 }
 
 export default function FeaturesPage() {
-  const [currency, setCurrency] = useState<CurrencyCode>('NGN');
+  const [currency, setCurrency] = useState<CurrencyCode>("NGN");
 
   useEffect(() => {
     setCurrency(detectLocalCurrency());
@@ -34,103 +34,103 @@ export default function FeaturesPage() {
 
   const features = [
     {
-      title: 'Electronic Medical Records',
-      desc: 'Complete patient histories, vitals, diagnoses, and clinical notes — all in one secure place.',
-      icon: '🩺',
-      tag: 'Clinical EMR',
+      title: "Electronic Medical Records",
+      desc: "Complete patient histories, vitals, diagnoses, and clinical notes — all in one secure place.",
+      icon: "🩺",
+      tag: "Clinical EMR",
     },
     {
-      title: 'Pharmacy Management',
-      desc: 'Track prescriptions, manage stock, automate dispensing, and prevent medication errors.',
-      icon: '💊',
-      tag: 'Pharmacy',
+      title: "Pharmacy Management",
+      desc: "Track prescriptions, manage stock, automate dispensing, and prevent medication errors.",
+      icon: "💊",
+      tag: "Pharmacy",
     },
     {
-      title: 'Laboratory Integration',
-      desc: 'Automated lab result processing with real-time updates directly into patient charts.',
-      icon: '🧪',
-      tag: 'LIS Lab',
+      title: "Laboratory Integration",
+      desc: "Automated lab result processing with real-time updates directly into patient charts.",
+      icon: "🧪",
+      tag: "LIS Lab",
     },
     {
-      title: 'Radiology & Imaging',
-      desc: 'Upload, view, and manage X-rays, CT scans, and MRIs with seamless EMR integration.',
-      icon: '🖼️',
-      tag: 'Radiology',
+      title: "Radiology & Imaging",
+      desc: "Upload, view, and manage X-rays, CT scans, and MRIs with seamless EMR integration.",
+      icon: "🖼️",
+      tag: "Radiology",
     },
     {
-      title: 'Billing & Finance',
-      desc: 'Automated invoicing, payment tracking, insurance claims, and financial reporting.',
-      icon: '💳',
-      tag: 'Billing',
+      title: "Billing & Finance",
+      desc: "Automated invoicing, payment tracking, insurance claims, and financial reporting.",
+      icon: "💳",
+      tag: "Billing",
     },
     {
-      title: 'Hospital Surveillance',
-      desc: 'CCTV monitoring integrated into your dashboard for improved security and oversight.',
-      icon: '📹',
-      tag: 'Surveillance',
+      title: "Hospital Surveillance",
+      desc: "CCTV monitoring integrated into your dashboard for improved security and oversight.",
+      icon: "📹",
+      tag: "Surveillance",
     },
     {
-      title: 'Nurse Call System',
-      desc: 'Instant alerts from patients to nurses for faster response and improved care.',
-      icon: '🔔',
-      tag: 'Nurse Call',
+      title: "Nurse Call System",
+      desc: "Instant alerts from patients to nurses for faster response and improved care.",
+      icon: "🔔",
+      tag: "Nurse Call",
     },
     {
-      title: 'Digital Signage',
-      desc: 'Display patient queues, announcements, and hospital updates in real time.',
-      icon: '🖥️',
-      tag: 'Signage',
+      title: "Digital Signage",
+      desc: "Display patient queues, announcements, and hospital updates in real time.",
+      icon: "🖥️",
+      tag: "Signage",
     },
     {
-      title: 'Machine Licensing',
-      desc: 'Register, activate, and manage all hospital devices with secure license control.',
-      icon: '🔐',
-      tag: 'Licensing',
+      title: "Machine Licensing",
+      desc: "Register, activate, and manage all hospital devices with secure license control.",
+      icon: "🔐",
+      tag: "Licensing",
     },
   ];
 
   const resources = [
     {
-      title: 'User Documentation',
-      desc: 'Step-by-step guides for doctors, nurses, pharmacists, and administrators.',
-      icon: '📘',
-      tag: 'Guides',
-      link: '/documentation',
+      title: "User Documentation",
+      desc: "Step-by-step guides for doctors, nurses, pharmacists, and administrators.",
+      icon: "📘",
+      tag: "Guides",
+      link: "/documentation",
     },
     {
-      title: 'Installation Guide',
-      desc: 'Everything you need to install and configure CentralCore EMR.',
-      icon: '⚙️',
-      tag: 'Setup',
-      link: '/documentation',
+      title: "Installation Guide",
+      desc: "Everything you need to install and configure CentralCore EMR.",
+      icon: "⚙️",
+      tag: "Setup",
+      link: "/documentation",
     },
     {
-      title: 'API Reference',
-      desc: 'Integrate CentralCore EMR with third-party systems and hospital devices.',
-      icon: '🧩',
-      tag: 'Developers',
-      link: '/documentation',
+      title: "API Reference",
+      desc: "Integrate CentralCore EMR with third-party systems and hospital devices.",
+      icon: "🧩",
+      tag: "Developers",
+      link: "/documentation",
     },
     {
-      title: 'Video Tutorials',
-      desc: 'Learn how to use CentralCore EMR with easy-to-follow video lessons.',
-      icon: '🎥',
-      tag: 'Training',
-      link: '/documentation',
+      title: "Video Tutorials",
+      desc: "Learn how to use CentralCore EMR with easy-to-follow video lessons.",
+      icon: "🎥",
+      tag: "Training",
+      link: "/documentation",
     },
     {
-      title: 'Support Center',
-      desc: 'Get help, open tickets, and chat with our support team.',
-      icon: '🛠️',
-      tag: 'Help Desk',
-      link: '/support',
+      title: "Support Center",
+      desc: "Get help, open tickets, and chat with our support team.",
+      icon: "🛠️",
+      tag: "Help Desk",
+      link: "/support",
     },
     {
-      title: 'Release Notes',
+      title: "Release Notes",
       desc: "See what's new in the latest CentralCore EMR updates.",
-      icon: '📝',
-      tag: 'Updates',
-      link: '/documentation',
+      icon: "📝",
+      tag: "Updates",
+      link: "/documentation",
     },
   ];
 
@@ -145,7 +145,7 @@ export default function FeaturesPage() {
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#0A1628]">
-            Powerful features &amp;{' '}
+            Powerful features &amp;{" "}
             <span className="text-[#2563EB]">resources.</span>
           </h1>
 
@@ -174,14 +174,13 @@ export default function FeaturesPage() {
           <div
             data-protected-media="true"
             onContextMenu={(e) => e.preventDefault()}
-            className="relative h-[300px] sm:h-[360px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
+            className="relative h-[340px] sm:h-[400px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
           >
             <ProtectedCanvasGraphic
               src="/hero-clinician.png"
               alt="CentralCore EMR Features & Resources"
               title="Platform Features & Resources"
               icon="🩺"
-              watermarkOpacity={0.24}
             />
 
             <div
@@ -189,13 +188,6 @@ export default function FeaturesPage() {
               onContextMenu={(e) => e.preventDefault()}
               className="absolute inset-0 z-10 bg-transparent"
             />
-
-            <div
-              aria-hidden="true"
-              className="absolute top-4 right-4 z-10 px-3 py-1 rounded-full bg-[#0A1628]/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/85 pointer-events-none"
-            >
-              &copy; CentralCore
-            </div>
           </div>
         </div>
       </section>

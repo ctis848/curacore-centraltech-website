@@ -1,32 +1,32 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import ProtectedCanvasGraphic from '@/components/ProtectedCanvasGraphic';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import ProtectedCanvasGraphic from "@/components/ProtectedCanvasGraphic";
 
-type CurrencyCode = 'NGN' | 'USD';
+type CurrencyCode = "NGN" | "USD";
 
 function detectLocalCurrency(): CurrencyCode {
-  if (typeof window === 'undefined') return 'NGN';
+  if (typeof window === "undefined") return "NGN";
   try {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const locale = (navigator.language || '').toLowerCase();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const locale = (navigator.language || "").toLowerCase();
     if (
-      timeZone.toLowerCase().includes('lagos') ||
-      timeZone.toLowerCase().includes('africa/') ||
-      locale.endsWith('-ng') ||
-      !locale.endsWith('-us')
+      timeZone.toLowerCase().includes("lagos") ||
+      timeZone.toLowerCase().includes("africa/") ||
+      locale.endsWith("-ng") ||
+      !locale.endsWith("-us")
     ) {
-      return 'NGN';
+      return "NGN";
     }
-    return 'USD';
+    return "USD";
   } catch {
-    return 'NGN';
+    return "NGN";
   }
 }
 
 export default function ServicesPage() {
-  const [currency, setCurrency] = useState<CurrencyCode>('NGN');
+  const [currency, setCurrency] = useState<CurrencyCode>("NGN");
 
   useEffect(() => {
     setCurrency(detectLocalCurrency());
@@ -34,58 +34,58 @@ export default function ServicesPage() {
 
   const services = [
     {
-      title: 'EMR Installation & Setup',
-      desc: 'Full deployment of CentralCore EMR across your hospital infrastructure with zero downtime.',
-      icon: '⚙️',
-      tag: 'Deployment',
+      title: "EMR Installation & Setup",
+      desc: "Full deployment of CentralCore EMR across your hospital infrastructure with zero downtime.",
+      icon: "⚙️",
+      tag: "Deployment",
     },
     {
-      title: 'Data Migration',
-      desc: 'Secure transfer of patient records, lab results, and historical data into CentralCore EMR.',
-      icon: '📁',
-      tag: 'Migration',
+      title: "Data Migration",
+      desc: "Secure transfer of patient records, lab results, and historical data into CentralCore EMR.",
+      icon: "📁",
+      tag: "Migration",
     },
     {
-      title: 'Staff Training',
-      desc: 'Hands-on training for doctors, nurses, pharmacists, and administrative staff.',
-      icon: '🎓',
-      tag: 'Onboarding',
+      title: "Staff Training",
+      desc: "Hands-on training for doctors, nurses, pharmacists, and administrative staff.",
+      icon: "🎓",
+      tag: "Onboarding",
     },
     {
-      title: '24/7 Technical Support',
-      desc: 'Round-the-clock assistance to ensure your hospital never experiences workflow interruptions.',
-      icon: '🛠️',
-      tag: 'Support',
+      title: "24/7 Technical Support",
+      desc: "Round-the-clock assistance to ensure your hospital never experiences workflow interruptions.",
+      icon: "🛠️",
+      tag: "Support",
     },
     {
-      title: 'Custom Integrations',
-      desc: 'Connect your EMR with lab machines, pharmacy systems, CCTV, nurse call systems, and more.',
-      icon: '🔗',
-      tag: 'Integrations',
+      title: "Custom Integrations",
+      desc: "Connect your EMR with lab machines, pharmacy systems, CCTV, nurse call systems, and more.",
+      icon: "🔗",
+      tag: "Integrations",
     },
     {
-      title: 'System Maintenance',
-      desc: 'Regular updates, security patches, and performance optimization for smooth operation.',
-      icon: '🔒',
-      tag: 'Maintenance',
+      title: "System Maintenance",
+      desc: "Regular updates, security patches, and performance optimization for smooth operation.",
+      icon: "🔒",
+      tag: "Maintenance",
     },
     {
-      title: 'Cloud Backup & Recovery',
-      desc: 'Automatic secure backups with fast recovery options to protect your hospital data.',
-      icon: '☁️',
-      tag: 'Backup',
+      title: "Cloud Backup & Recovery",
+      desc: "Automatic secure backups with fast recovery options to protect your hospital data.",
+      icon: "☁️",
+      tag: "Backup",
     },
     {
-      title: 'On-Site Support',
-      desc: 'Our engineers can visit your hospital for installation, troubleshooting, or upgrades.',
-      icon: '🏥',
-      tag: 'On-Site',
+      title: "On-Site Support",
+      desc: "Our engineers can visit your hospital for installation, troubleshooting, or upgrades.",
+      icon: "🏥",
+      tag: "On-Site",
     },
     {
-      title: 'Custom Feature Development',
-      desc: 'Need a unique workflow? We build custom modules tailored to your hospital.',
-      icon: '🧩',
-      tag: 'Custom',
+      title: "Custom Feature Development",
+      desc: "Need a unique workflow? We build custom modules tailored to your hospital.",
+      icon: "🧩",
+      tag: "Custom",
     },
   ];
 
@@ -100,7 +100,7 @@ export default function ServicesPage() {
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#0A1628]">
-            Professional services for{' '}
+            Professional services for{" "}
             <span className="text-[#2563EB]">your hospital.</span>
           </h1>
 
@@ -129,14 +129,13 @@ export default function ServicesPage() {
           <div
             data-protected-media="true"
             onContextMenu={(e) => e.preventDefault()}
-            className="relative h-[300px] sm:h-[360px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
+            className="relative h-[340px] sm:h-[400px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
           >
             <ProtectedCanvasGraphic
               src="/hero-clinician.png"
               alt="CentralCore EMR Services"
               title="Implementation & Care"
               icon="🏥"
-              watermarkOpacity={0.24}
             />
 
             <div
@@ -144,13 +143,6 @@ export default function ServicesPage() {
               onContextMenu={(e) => e.preventDefault()}
               className="absolute inset-0 z-10 bg-transparent"
             />
-
-            <div
-              aria-hidden="true"
-              className="absolute top-4 right-4 z-10 px-3 py-1 rounded-full bg-[#0A1628]/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/85 pointer-events-none"
-            >
-              &copy; CentralCore
-            </div>
           </div>
         </div>
       </section>

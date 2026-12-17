@@ -464,14 +464,13 @@ export default function PricingPage() {
           <div
             data-protected-media="true"
             onContextMenu={(e) => e.preventDefault()}
-            className="relative h-[300px] sm:h-[360px] lg:h-[400px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
+            className="relative h-[340px] sm:h-[400px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
           >
             <ProtectedCanvasGraphic
               src="/hero-clinician.png"
               alt="CentralCore Pricing"
               title="Pricing & Licensing"
               icon="🏥"
-              watermarkOpacity={0.24}
             />
 
             <div
@@ -479,13 +478,6 @@ export default function PricingPage() {
               onContextMenu={(e) => e.preventDefault()}
               className="absolute inset-0 z-10 bg-transparent"
             />
-
-            <div
-              aria-hidden="true"
-              className="absolute top-4 right-4 z-10 px-3 py-1 rounded-full bg-[#0A1628]/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/85 pointer-events-none"
-            >
-              &copy; CentralCore
-            </div>
           </div>
         </div>
       </section>

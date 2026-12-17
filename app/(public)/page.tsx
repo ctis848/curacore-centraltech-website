@@ -347,14 +347,6 @@ export default function HomePage() {
                 className="absolute inset-0 z-10 bg-transparent"
               />
 
-              {/* Subtle Brand Watermark */}
-              <div
-                aria-hidden="true"
-                className="absolute top-4 right-4 z-10 px-3 py-1 rounded-full bg-[#0A1628]/55 backdrop-blur-xs border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/85 pointer-events-none"
-              >
-                &copy; CentralCore
-              </div>
-
               <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#0A1628]/80 via-[#0A1628]/20 to-transparent pointer-events-none" />
 
               <div className="absolute inset-x-0 bottom-0 z-20 p-5 sm:p-6 text-white flex items-center justify-end">
