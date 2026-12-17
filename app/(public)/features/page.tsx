@@ -89,6 +89,51 @@ export default function FeaturesPage() {
     },
   ];
 
+  const resources = [
+    {
+      title: 'User Documentation',
+      desc: 'Step-by-step guides for doctors, nurses, pharmacists, and administrators.',
+      icon: '📘',
+      tag: 'Guides',
+      link: '/documentation',
+    },
+    {
+      title: 'Installation Guide',
+      desc: 'Everything you need to install and configure CentralCore EMR.',
+      icon: '⚙️',
+      tag: 'Setup',
+      link: '/documentation',
+    },
+    {
+      title: 'API Reference',
+      desc: 'Integrate CentralCore EMR with third-party systems and hospital devices.',
+      icon: '🧩',
+      tag: 'Developers',
+      link: '/documentation',
+    },
+    {
+      title: 'Video Tutorials',
+      desc: 'Learn how to use CentralCore EMR with easy-to-follow video lessons.',
+      icon: '🎥',
+      tag: 'Training',
+      link: '/documentation',
+    },
+    {
+      title: 'Support Center',
+      desc: 'Get help, open tickets, and chat with our support team.',
+      icon: '🛠️',
+      tag: 'Help Desk',
+      link: '/support',
+    },
+    {
+      title: 'Release Notes',
+      desc: "See what's new in the latest CentralCore EMR updates.",
+      icon: '📝',
+      tag: 'Updates',
+      link: '/documentation',
+    },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#0A1628]">
       {/* HERO */}
@@ -96,17 +141,17 @@ export default function FeaturesPage() {
         <div className="lg:col-span-6 space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold tracking-wider uppercase">
             <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-            CentralCore EMR &bull; Platform Features
+            CentralCore EMR &bull; Platform Features &amp; Knowledge Hub
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-[#0A1628]">
-            Powerful features for{' '}
-            <span className="text-[#2563EB]">modern healthcare.</span>
+            Powerful features &amp;{' '}
+            <span className="text-[#2563EB]">resources.</span>
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
-            CentralCore EMR brings together every tool your hospital needs —
-            fast, secure, and cleanly integrated.
+            CentralCore EMR brings together every tool, guide, and resource your
+            hospital needs — fast, secure, and cleanly integrated.
           </p>
 
           <div className="flex flex-wrap gap-3.5 pt-1">
@@ -117,10 +162,10 @@ export default function FeaturesPage() {
               Buy License Now
             </Link>
             <Link
-              href="/download"
+              href="/documentation"
               className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition"
             >
-              Download App
+              Browse Documentation
             </Link>
           </div>
         </div>
@@ -133,8 +178,8 @@ export default function FeaturesPage() {
           >
             <ProtectedCanvasGraphic
               src="/hero-clinician.png"
-              alt="CentralCore EMR Features"
-              title="Platform Features"
+              alt="CentralCore EMR Features & Resources"
+              title="Platform Features & Resources"
               icon="🩺"
               watermarkOpacity={0.24}
             />
@@ -191,9 +236,58 @@ export default function FeaturesPage() {
         </div>
       </section>
 
+      {/* RESOURCES & DOCUMENTATION GRID */}
+      <section
+        id="resources"
+        className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200/80"
+      >
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
+              Guides &amp; Tools
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
+              Resources &amp; Documentation
+            </h2>
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+              Everything you need to learn, deploy, and master CentralCore EMR.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {resources.map((r, i) => (
+              <Link
+                key={i}
+                href={r.link}
+                className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 hover:-translate-y-0.5 transition flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <span className="text-3xl sm:text-4xl">{r.icon}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB]">
+                      {r.tag}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-bold text-[#0A1628] mb-2">
+                    {r.title}
+                  </h3>
+                  <p className="text-slate-600 leading-relaxed text-sm sm:text-base">
+                    {r.desc}
+                  </p>
+                </div>
+
+                <span className="inline-block mt-6 text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                  Open resource &rarr;
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-5xl mx-auto bg-slate-50 border border-slate-200 rounded-3xl p-8 sm:p-12 md:p-14 text-center space-y-7 shadow-2xs">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50">
+        <div className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 md:p-14 text-center space-y-7 shadow-2xs">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
             Start Today ({currency})
           </div>
@@ -204,7 +298,7 @@ export default function FeaturesPage() {
 
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
             CentralCore EMR is built to help hospitals deliver faster, safer, and
-            smarter patient care.
+            smarter patient care — with full documentation and support behind you.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
@@ -216,10 +310,10 @@ export default function FeaturesPage() {
             </Link>
 
             <Link
-              href="/download"
+              href="/support"
               className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition text-center"
             >
-              Download App
+              Visit Support Center
             </Link>
           </div>
         </div>

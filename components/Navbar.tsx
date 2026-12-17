@@ -46,9 +46,6 @@ export default function Navbar() {
           <Link href="/services" className="hover:text-[#0A1628] transition">
             Services
           </Link>
-          <Link href="/resources" className="hover:text-[#0A1628] transition">
-            Resources
-          </Link>
           <Link href="/pricing" className="hover:text-[#0A1628] transition">
             Pricing
           </Link>
@@ -99,9 +96,6 @@ export default function Navbar() {
         </Link>
         <Link href="/services" onClick={toggleMenu} className="hover:text-[#0A1628]">
           Services
-        </Link>
-        <Link href="/resources" onClick={toggleMenu} className="hover:text-[#0A1628]">
-          Resources
         </Link>
         <Link href="/pricing" onClick={toggleMenu} className="hover:text-[#0A1628]">
           Pricing
