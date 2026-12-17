@@ -23,6 +23,7 @@ function ProtectedCarouselCanvas({
   alt: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lastDrawnImageRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,39 +32,57 @@ function ProtectedCarouselCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const paintImage = (img: HTMLImageElement) => {
+      const targetCanvas = canvasRef.current;
+      if (!targetCanvas) return;
+      const targetCtx = targetCanvas.getContext("2d");
+      if (!targetCtx) return;
+
+      const width = targetCanvas.clientWidth || 1200;
+      const height =
+        targetCanvas.clientHeight || Math.round((width * 9) / 16) || 675;
+
+      if (targetCanvas.width !== width || targetCanvas.height !== height) {
+        targetCanvas.width = width;
+        targetCanvas.height = height;
+      }
+
+      const natW = img.naturalWidth || width;
+      const natH = img.naturalHeight || height;
+      const imgRatio = natW / natH;
+      const boxRatio = width / height;
+      let drawW = width;
+      let drawH = height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (imgRatio > boxRatio) {
+        drawW = height * imgRatio;
+        offsetX = (width - drawW) / 2;
+      } else {
+        drawH = width / imgRatio;
+        offsetY = (height - drawH) / 2;
+      }
+
+      targetCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      lastDrawnImageRef.current = img;
+    };
+
+    // Keep the previous slide painted while the next one loads
+    if (lastDrawnImageRef.current) {
+      paintImage(lastDrawnImageRef.current);
+    }
+
     const drawToCanvas = (imgSrc: string, isRetry: boolean) => {
       const img = new window.Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
-        if (cancelled || !canvasRef.current) return;
-        const targetCanvas = canvasRef.current;
-        const targetCtx = targetCanvas.getContext("2d");
-        if (!targetCtx) return;
-
-        const width = targetCanvas.clientWidth || 1200;
-        const height =
-          targetCanvas.clientHeight || Math.round((width * 9) / 16) || 675;
-
-        targetCanvas.width = width;
-        targetCanvas.height = height;
-
-        const imgRatio = img.width / img.height;
-        const boxRatio = width / height;
-        let drawW = width;
-        let drawH = height;
-        let offsetX = 0;
-        let offsetY = 0;
-
-        if (imgRatio > boxRatio) {
-          drawW = height * imgRatio;
-          offsetX = (width - drawW) / 2;
-        } else {
-          drawH = width / imgRatio;
-          offsetY = (height - drawH) / 2;
-        }
-
-        targetCtx.clearRect(0, 0, width, height);
-        targetCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        if (cancelled) return;
+        requestAnimationFrame(() => {
+          if (!cancelled) {
+            paintImage(img);
+          }
+        });
       };
 
       img.onerror = () => {
@@ -105,6 +124,14 @@ export default function EMRCarousel() {
     return () => clearInterval(interval);
   }, []);
 
+  // Preload the next slide in the background so transitions are immediate
+  useEffect(() => {
+    const nextItem = images[(index + 1) % images.length];
+    if (!nextItem?.src) return;
+    const preloader = new window.Image();
+    preloader.src = nextItem.src;
+  }, [index]);
+
   const currentImage = images[index] ?? images[0];
 
   return (
@@ -116,7 +143,6 @@ export default function EMRCarousel() {
       {/* Protected Canvas Container */}
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 bg-slate-100">
         <ProtectedCarouselCanvas
-          key={`${index}-${currentImage.src}`}
           src={currentImage.src}
           alt={currentImage.alt}
         />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const FALLBACK_IMAGE = "/hero-clinician.png";
 
@@ -21,97 +21,128 @@ export default function ProtectedCanvasGraphic({
   fallbackSrc = FALLBACK_IMAGE,
 }: ProtectedCanvasGraphicProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lastDrawnImageRef = useRef<HTMLImageElement | null>(null);
+  const [sizeTick, setSizeTick] = useState(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+          setSizeTick((n) => n + 1);
+        }
+      }
+    });
+
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const drawStyledCard = (targetCanvas: HTMLCanvasElement) => {
+    const getBoxSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.round(rect.width || canvas.clientWidth || 0);
+      const height = Math.round(rect.height || canvas.clientHeight || 0);
+      return { width, height };
+    };
+
+    const drawStyledCard = () => {
+      const targetCanvas = canvasRef.current;
+      if (!targetCanvas) return;
       const ctx = targetCanvas.getContext("2d");
       if (!ctx) return;
 
-      const width = targetCanvas.clientWidth || 800;
-      const height = targetCanvas.clientHeight || 500;
-      targetCanvas.width = width;
-      targetCanvas.height = height;
+      const { width, height } = getBoxSize();
+      const w = width || 800;
+      const h = height || 500;
+      targetCanvas.width = w;
+      targetCanvas.height = h;
 
-      const grad = ctx.createLinearGradient(0, 0, width, height);
+      const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, "#0A1628");
       grad.addColorStop(1, "#2563EB");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
-      ctx.beginPath();
-      ctx.arc(
-        width * 0.82,
-        height * 0.28,
-        Math.min(width, height) * 0.24,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
+      ctx.fillRect(0, 0, w, h);
 
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = `bold ${Math.max(20, Math.round(width * 0.045))}px system-ui, sans-serif`;
-      ctx.fillText(`${icon}  ${title}`, 36, height * 0.46);
+      ctx.font = `bold ${Math.max(20, Math.round(w * 0.04))}px system-ui, sans-serif`;
+      ctx.fillText(`${icon}  ${title}`, 32, h * 0.46);
 
       ctx.fillStyle = "rgba(226, 232, 240, 0.9)";
-      ctx.font = `${Math.max(13, Math.round(width * 0.022))}px system-ui, sans-serif`;
-      ctx.fillText("CentralCore Enterprise Solutions", 36, height * 0.54);
+      ctx.font = `${Math.max(13, Math.round(w * 0.022))}px system-ui, sans-serif`;
+      ctx.fillText("CentralCore Enterprise Solutions", 32, h * 0.54);
     };
 
-    const drawImageToCanvas = (imgSrc: string, triedFallback: boolean) => {
+    const paintLoadedImage = (img: HTMLImageElement) => {
+      const targetCanvas = canvasRef.current;
+      if (!targetCanvas) return;
+      const targetCtx = targetCanvas.getContext("2d");
+      if (!targetCtx) return;
+
+      const { width, height } = getBoxSize();
+      if (width === 0 || height === 0) return;
+
+      targetCanvas.width = width;
+      targetCanvas.height = height;
+
+      const natW = img.naturalWidth || width;
+      const natH = img.naturalHeight || height;
+      const imgRatio = natW / natH;
+      const boxRatio = width / height;
+
+      let drawW = width;
+      let drawH = height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (imgRatio > boxRatio) {
+        drawW = height * imgRatio;
+        offsetX = (width - drawW) / 2;
+      } else {
+        drawH = width / imgRatio;
+        offsetY = (height - drawH) / 2;
+      }
+
+      targetCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      lastDrawnImageRef.current = img;
+    };
+
+    // Keep previous image visible on resize/source change until the new one is ready
+    if (lastDrawnImageRef.current) {
+      paintLoadedImage(lastDrawnImageRef.current);
+    }
+
+    const loadAndDraw = (targetSrc: string, triedFallback: boolean) => {
       const img = new window.Image();
       img.onload = () => {
-        if (cancelled || !canvasRef.current) return;
-        const targetCanvas = canvasRef.current;
-        const targetCtx = targetCanvas.getContext("2d");
-        if (!targetCtx) return;
-
-        const width = targetCanvas.clientWidth || 800;
-        const height = targetCanvas.clientHeight || 500;
-        targetCanvas.width = width;
-        targetCanvas.height = height;
-
-        const imgRatio = img.width / img.height;
-        const boxRatio = width / height;
-        let drawW = width;
-        let drawH = height;
-        let offsetX = 0;
-        let offsetY = 0;
-
-        if (imgRatio > boxRatio) {
-          drawW = height * imgRatio;
-          offsetX = (width - drawW) / 2;
-        } else {
-          drawH = width / imgRatio;
-          offsetY = 0;
-        }
-
-        targetCtx.clearRect(0, 0, width, height);
-        targetCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        if (cancelled) return;
+        requestAnimationFrame(() => {
+          if (!cancelled) paintLoadedImage(img);
+        });
       };
-
       img.onerror = () => {
-        if (cancelled || !canvasRef.current) return;
-        if (!triedFallback && imgSrc !== fallbackSrc) {
-          drawImageToCanvas(fallbackSrc, true);
-        } else {
-          drawStyledCard(canvasRef.current);
+        if (cancelled) return;
+        if (!triedFallback && targetSrc !== fallbackSrc) {
+          loadAndDraw(fallbackSrc, true);
+        } else if (!lastDrawnImageRef.current) {
+          drawStyledCard();
         }
       };
-
-      img.src = imgSrc;
+      img.src = targetSrc;
     };
 
-    drawImageToCanvas(src || fallbackSrc, false);
+    loadAndDraw(src || fallbackSrc, false);
 
     return () => {
       cancelled = true;
     };
-  }, [src, title, icon, fallbackSrc]);
+  }, [src, title, icon, fallbackSrc, sizeTick]);
 
   return (
     <canvas

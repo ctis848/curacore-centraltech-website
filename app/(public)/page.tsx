@@ -210,6 +210,13 @@ export default function HomePage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const nextSlide = PRODUCT_SLIDES[(activeIndex + 1) % PRODUCT_SLIDES.length];
+    if (!nextSlide?.image) return;
+    const preloader = new window.Image();
+    preloader.src = encodeURI(nextSlide.image);
+  }, [activeIndex]);
+
   const currentSlide = PRODUCT_SLIDES[activeIndex] ?? PRODUCT_SLIDES[0];
   const encodedImageSrc = encodeURI(currentSlide.image || FALLBACK_IMAGE);
 
@@ -325,7 +332,6 @@ export default function HomePage() {
               className="relative h-[340px] sm:h-[400px] lg:h-[500px] w-full rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs select-none"
             >
               <ProtectedCanvasGraphic
-                key={currentSlide.id}
                 src={encodedImageSrc}
                 alt={currentSlide.imageAlt}
                 title={currentSlide.tag}
@@ -351,15 +357,7 @@ export default function HomePage() {
 
               <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#0A1628]/80 via-[#0A1628]/20 to-transparent pointer-events-none" />
 
-              <div className="absolute inset-x-0 bottom-0 z-20 p-5 sm:p-6 text-white flex flex-wrap items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs border border-white/25 text-xs font-bold uppercase tracking-wider">
-                  <span>{currentSlide.icon}</span>
-                  <span>
-                    {activeIndex + 1} / {PRODUCT_SLIDES.length} &bull;{" "}
-                    {currentSlide.tag} &bull; 30s
-                  </span>
-                </span>
-
+              <div className="absolute inset-x-0 bottom-0 z-20 p-5 sm:p-6 text-white flex items-center justify-end">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
