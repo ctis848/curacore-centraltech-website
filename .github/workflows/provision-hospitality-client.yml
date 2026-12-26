@@ -1,0 +1,77 @@
+name: Provision Hospitality Client
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenant_id:
+        required: true
+        type: string
+      target_domain:
+        required: true
+        type: string
+      starter_sha:
+        required: true
+        type: string
+      idempotency_key:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    environment: production-provisioning
+    concurrency:
+      group: provision-${{ inputs.tenant_id }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout pinned starter release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.starter_sha }}
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Apply isolated schema migrations (idempotent)
+        env:
+          CLIENT_DB_URL: ${{ secrets.CLIENT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          psql "$CLIENT_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/001_client_hospitality_init.sql
+
+      - name: Seed tenant property_config & initial branch
+        env:
+          CLIENT_DB_URL: ${{ secrets.CLIENT_DATABASE_URL }}
+          TENANT_ID: ${{ inputs.tenant_id }}
+          TARGET_DOMAIN: ${{ inputs.target_domain }}
+        run: |
+          set -euo pipefail
+          psql "$CLIENT_DB_URL" -v ON_ERROR_STOP=1 \
+            -v tenant_id="$TENANT_ID" \
+            -v target_domain="$TARGET_DOMAIN" <<'SQL'
+          insert into hospitality.property_config (tenant_id, property_name, slug, custom_domain, status)
+          values (:'tenant_id', :'tenant_id', :'tenant_id', :'target_domain', 'ACTIVE')
+          on conflict (tenant_id) do update
+            set custom_domain = excluded.custom_domain,
+                updated_at = now();
+
+          insert into hospitality.branches (tenant_id, name, city)
+          values (:'tenant_id', 'Main Branch', 'Primary')
+          on conflict (tenant_id, name) do nothing;
+          SQL
+
+      - name: Deploy client app & attach custom domain
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          TARGET_DOMAIN: ${{ inputs.target_domain }}
+        run: |
+          set -euo pipefail
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest domains add "$TARGET_DOMAIN" "$VERCEL_PROJECT_ID" --token="$VERCEL_TOKEN" || true

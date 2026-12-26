@@ -3,7 +3,7 @@
 import type { ReactNode, ElementType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 import {
@@ -26,11 +26,6 @@ import {
   ClipboardDocumentCheckIcon,
   ArrowRightOnRectangleIcon,
 } from "@heroicons/react/24/outline";
-
-/* -----------------------------
-   ROLE (dynamic in real system)
-------------------------------*/
-const userRole = "superadmin";
 
 /* -----------------------------
    NAV STRUCTURE
@@ -116,6 +111,12 @@ const navItems: NavGroup[] = [
     section: "Management",
     items: [
       {
+        label: "Hospitality Tenants",
+        href: "/admin/hospitality-subscriptions",
+        icon: BuildingOfficeIcon,
+        roles: ["superadmin"],
+      },
+      {
         label: "Pricing",
         href: "/admin/pricing",
         icon: CurrencyDollarIcon,
@@ -147,8 +148,54 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [userRole, setUserRole] = useState<string>("admin");
 
-  const getActiveSection = () => {
+  useEffect(() => {
+    let active = true;
+
+    async function resolveRole() {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!active || !user) return;
+
+        const metaRole = String(
+          user.app_metadata?.role || user.user_metadata?.role || ""
+        ).toLowerCase();
+
+        if (metaRole === "superadmin" || metaRole === "super_admin") {
+          setUserRole("superadmin");
+          return;
+        }
+
+        const res = await fetch("/api/whoami", {
+          cache: "no-store",
+          credentials: "include",
+        }).catch(() => null);
+
+        if (res?.ok) {
+          const data = await res.json().catch(() => ({}));
+          const apiRole = String(data?.role || "").toLowerCase();
+          if (apiRole) {
+            setUserRole(apiRole);
+            return;
+          }
+        }
+
+        setUserRole(metaRole || "admin");
+      } catch {
+        // Keep least-privileged default on lookup failure
+      }
+    }
+
+    void resolveRole();
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
+
+  const getActiveSection = useCallback(() => {
     const match = navItems.find((group) =>
       group.items.some((item) =>
         item.href === "/admin"
@@ -157,21 +204,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       )
     );
     return match?.section ?? null;
-  };
+  }, [pathname]);
 
   const [openSection, setOpenSection] = useState<string | null>(() =>
     getActiveSection()
   );
 
-  // Automatically open the category for the active route when pathname changes
   useEffect(() => {
     const activeSec = getActiveSection();
     if (activeSec) {
       setOpenSection(activeSec);
     }
-  }, [pathname]);
+  }, [getActiveSection]);
 
-  // Clicking a category opens it and automatically closes any other open category
   const toggleSection = (section: string) => {
     setOpenSection((prev) => (prev === section ? null : section));
   };
@@ -196,6 +241,67 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }
   }
 
+  const renderNavGroups = (isMobile: boolean) =>
+    navItems.map((group) => {
+      const isOpen = openSection === group.section;
+      const visibleItems = group.items.filter(
+        (item) => !item.roles || item.roles.includes(userRole)
+      );
+
+      if (visibleItems.length === 0) return null;
+
+      return (
+        <div key={group.section} className={isMobile ? "" : "mb-2"}>
+          <button
+            type="button"
+            onClick={() => toggleSection(group.section)}
+            aria-expanded={isOpen}
+            className={`flex items-center justify-between w-full px-3 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-100 rounded-xl transition cursor-pointer ${
+              isMobile ? "mt-2 mb-1" : ""
+            }`}
+          >
+            {(!collapsed || isMobile) && <span>{group.section}</span>}
+            <ChevronDownIcon
+              className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                isOpen ? "rotate-180 text-[#2563EB]" : "rotate-0"
+              }`}
+            />
+          </button>
+
+          {isOpen && (
+            <div className="space-y-1 mt-1">
+              {visibleItems.map((item) => {
+                const active = isActive(item.href);
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={isMobile ? () => setMobileOpen(false) : undefined}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
+                      active
+                        ? "bg-[#0A1628] text-white shadow-2xs"
+                        : "text-slate-700 hover:bg-slate-100 hover:text-[#0A1628]"
+                    }`}
+                  >
+                    <Icon
+                      className={`w-5 h-5 shrink-0 ${
+                        active ? "text-[#2563EB]" : "text-slate-500"
+                      }`}
+                    />
+                    {(!collapsed || isMobile) && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    });
+
   return (
     <div className="min-h-screen flex bg-slate-50 text-[#0A1628]">
       {/* SIDEBAR (DESKTOP) */}
@@ -204,7 +310,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           collapsed ? "w-20" : "w-64"
         }`}
       >
-        {/* HEADER */}
         <div className="px-4 py-5 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-20">
           {!collapsed && (
             <div>
@@ -228,77 +333,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        {/* NAVIGATION */}
         <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
-          {navItems.map((group) => {
-            const isOpen = openSection === group.section;
-            const visibleItems = group.items.filter(
-              (item) => !item.roles || item.roles.includes(userRole)
-            );
+          {renderNavGroups(false)}
 
-            if (visibleItems.length === 0) return null;
-
-            return (
-              <div key={group.section} className="mb-2">
-                {/* SECTION HEADER */}
-                <button
-                  type="button"
-                  onClick={() => toggleSection(group.section)}
-                  aria-expanded={isOpen}
-                  className="flex items-center justify-between w-full px-3 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-100 rounded-xl transition cursor-pointer"
-                >
-                  {!collapsed && <span>{group.section}</span>}
-                  <ChevronDownIcon
-                    className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-[#2563EB]" : "rotate-0"
-                    }`}
-                  />
-                </button>
-
-                {/* SECTION ITEMS */}
-                {isOpen && (
-                  <div className="space-y-1 mt-1">
-                    {visibleItems.map((item) => {
-                      const active = isActive(item.href);
-                      const Icon = item.icon;
-
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
-                            active
-                              ? "bg-[#0A1628] text-white shadow-2xs"
-                              : "text-slate-700 hover:bg-slate-100 hover:text-[#0A1628]"
-                          }`}
-                        >
-                          <Icon
-                            className={`w-5 h-5 shrink-0 ${
-                              active ? "text-[#2563EB]" : "text-slate-500"
-                            }`}
-                          />
-                          {!collapsed && (
-                            <span className="truncate">{item.label}</span>
-                          )}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {/* Logout placed directly below the nav sections */}
           <div className="pt-2 border-t border-slate-200">
             <button
               type="button"
               disabled={loggingOut}
-              onClick={handleLogout}
+              onClick={() => void handleLogout()}
               className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 disabled:opacity-60 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
             >
               <ArrowRightOnRectangleIcon className="w-4 h-4 shrink-0" />
-              {!collapsed && <span>{loggingOut ? "Logging out..." : "Logout"}</span>}
+              {!collapsed && (
+                <span>{loggingOut ? "Logging out..." : "Logout"}</span>
+              )}
             </button>
           </div>
         </nav>
@@ -322,69 +370,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
-            {navItems.map((group) => {
-              const isOpen = openSection === group.section;
-              const visibleItems = group.items.filter(
-                (item) => !item.roles || item.roles.includes(userRole)
-              );
-
-              if (visibleItems.length === 0) return null;
-
-              return (
-                <div key={group.section}>
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(group.section)}
-                    aria-expanded={isOpen}
-                    className="flex items-center justify-between w-full px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-500 hover:bg-slate-100 rounded-xl mt-2 mb-1 transition"
-                  >
-                    <span>{group.section}</span>
-                    <ChevronDownIcon
-                      className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-[#2563EB]" : "rotate-0"
-                      }`}
-                    />
-                  </button>
-
-                  {isOpen && (
-                    <div className="space-y-1">
-                      {visibleItems.map((item) => {
-                        const active = isActive(item.href);
-                        const Icon = item.icon;
-
-                        return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
-                              active
-                                ? "bg-[#0A1628] text-white"
-                                : "text-slate-700 hover:bg-slate-100"
-                            }`}
-                          >
-                            <Icon
-                              className={`w-5 h-5 ${
-                                active ? "text-[#2563EB]" : "text-slate-500"
-                              }`}
-                            />
-                            {item.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {renderNavGroups(true)}
 
             <div className="pt-2 border-t border-slate-200">
               <button
                 type="button"
                 disabled={loggingOut}
-                onClick={() => {
+                onClick={async () => {
                   setMobileOpen(false);
-                  handleLogout();
+                  await handleLogout();
                 }}
                 className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#0A1628] hover:bg-slate-800 disabled:opacity-60 text-xs font-bold text-white shadow-2xs transition"
               >

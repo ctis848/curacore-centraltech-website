@@ -294,6 +294,7 @@ const testimonials = [
 
 export default function ProductsPage() {
   const [currency, setCurrency] = useState<CurrencyCode>('NGN');
+  const [showCloudbedsLogo, setShowCloudbedsLogo] = useState(true);
 
   useEffect(() => {
     setCurrency(detectLocalCurrency());
@@ -321,22 +322,22 @@ export default function ProductsPage() {
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
           <Link
-            href={`/pricing?currency=${currency}#checkout`}
+            href={`/pricing?product=emr&currency=${currency}#checkout`}
             className="bg-[#0A1628] text-white px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
           >
-            Buy EMR License
+            EMR Pricing
           </Link>
-          <a
-            href="#solutions"
-            className="border border-slate-300 bg-white text-[#0A1628] px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition"
-          >
-            Explore All Solutions
-          </a>
           <Link
-            href="/contact"
+            href={`/pricing?product=hospitality&currency=${currency}#hospitality-pricing`}
             className="bg-[#2563EB] text-white px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-blue-700 transition shadow-xs"
           >
-            Request a Quote
+            Hospitality Pricing
+          </Link>
+          <Link
+            href="/hospitality"
+            className="border border-slate-300 bg-white text-[#0A1628] px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition"
+          >
+            Hospitality Hub
           </Link>
         </div>
       </section>
@@ -347,49 +348,85 @@ export default function ProductsPage() {
         className="py-14 px-4 sm:px-6 lg:px-8 bg-slate-50 border-y border-slate-200/80"
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[
-            {
-              title: 'CentralCore EMR',
-              desc: '16 clinical, lab, pharmacy, billing, and hospital modules.',
-              href: '#emr-features',
-            },
-            {
-              title: 'Hotel Hospitality Web App',
-              desc: 'Web-based hotel operations, bookings, PMS & CloudBeds sync.',
-              href: '#hospitality',
-            },
-            {
-              title: 'Customizable Shop POS App',
-              desc: 'Retail point-of-sale software with customizable features.',
-              href: '#shop-pos',
-            },
-            {
-              title: 'Networking, Servers & Security',
-              desc: 'Fiber-optic, CCTV, servers, cybersecurity & local IT.',
-              href: '#infrastructure',
-            },
-          ].map((div) => (
-            <a
-              key={div.title}
-              href={div.href}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 transition flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
-                  Division
-                </span>
-                <h2 className="text-lg font-bold text-[#0A1628] m-0">
-                  {div.title}
-                </h2>
-                <p className="text-sm text-slate-600 leading-relaxed m-0">
-                  {div.desc}
-                </p>
-              </div>
-              <span className="text-xs font-bold text-[#2563EB]">
-                Jump to section &rarr;
+          <a
+            href="#emr-features"
+            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 transition flex flex-col justify-between space-y-3"
+          >
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                Division
               </span>
-            </a>
-          ))}
+              <h2 className="text-lg font-bold text-[#0A1628] m-0">
+                CentralCore EMR
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed m-0">
+                16 clinical, lab, pharmacy, billing, and hospital modules.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[#2563EB]">
+              Jump to section &rarr;
+            </span>
+          </a>
+
+          <Link
+            href="/hospitality"
+            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 transition flex flex-col justify-between space-y-3"
+          >
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                Division
+              </span>
+              <h2 className="text-lg font-bold text-[#0A1628] m-0">
+                Hotel Hospitality Web App
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed m-0">
+                Open the main Hospitality portal, quotas, and license activation.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[#2563EB]">
+              Go to Hospitality &rarr;
+            </span>
+          </Link>
+
+          <a
+            href="#shop-pos"
+            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 transition flex flex-col justify-between space-y-3"
+          >
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                Division
+              </span>
+              <h2 className="text-lg font-bold text-[#0A1628] m-0">
+                Customizable Shop POS App
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed m-0">
+                Retail point-of-sale software with customizable features.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[#2563EB]">
+              Jump to section &rarr;
+            </span>
+          </a>
+
+          <a
+            href="#infrastructure"
+            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs hover:border-blue-300 transition flex flex-col justify-between space-y-3"
+          >
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                Division
+              </span>
+              <h2 className="text-lg font-bold text-[#0A1628] m-0">
+                Networking, Servers &amp; Security
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed m-0">
+                Fiber-optic, CCTV, servers, cybersecurity &amp; local IT.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-[#2563EB]">
+              Jump to section &rarr;
+            </span>
+          </a>
         </div>
       </section>
 
@@ -469,11 +506,14 @@ export default function ProductsPage() {
                   Proud CloudBeds Technology Partner
                 </span>
               </div>
-              <img
-                src="/cloudbeds-logo.png"
-                alt="CloudBeds Logo"
-                className="h-12 sm:h-14 object-contain opacity-90 hover:opacity-100 transition mt-2"
-              />
+              {showCloudbedsLogo && (
+                <img
+                  src="/cloudbeds-logo.png"
+                  alt="CloudBeds Logo"
+                  onError={() => setShowCloudbedsLogo(false)}
+                  className="h-12 sm:h-14 object-contain opacity-90 hover:opacity-100 transition mt-2"
+                />
+              )}
             </div>
           </div>
 
@@ -503,19 +543,23 @@ export default function ProductsPage() {
 
           <div className="flex flex-wrap gap-4 justify-center pt-2">
             <Link
-              href="/demo"
+              href="/hospitality"
               className="inline-block bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-blue-700 transition shadow-xs"
+            >
+              Open Hospitality Page
+            </Link>
+            <Link
+              href={`/pricing?product=hospitality&currency=${currency}#hospitality-pricing`}
+              className="inline-block bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
+            >
+              Hospitality Pricing
+            </Link>
+            <Link
+              href="/demo"
+              className="inline-block border border-slate-300 bg-white text-[#0A1628] px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-100 transition"
             >
               Book a Demo for Hotels
             </Link>
-            <a
-              href="https://www.cloudbeds.com/pricing/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
-            >
-              Explore CloudBeds Pricing
-            </a>
           </div>
         </div>
       </section>
@@ -699,18 +743,24 @@ export default function ProductsPage() {
             cybersecurity deployment, our team is ready to help.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
             <Link
-              href={`/pricing?currency=${currency}#checkout`}
+              href={`/pricing?product=emr&currency=${currency}#checkout`}
               className="inline-block bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
             >
-              Buy EMR License
+              EMR Pricing
             </Link>
             <Link
-              href="/contact"
+              href={`/pricing?product=hospitality&currency=${currency}#hospitality-pricing`}
               className="inline-block bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-blue-700 transition shadow-xs"
             >
-              Talk to Our Engineering Team
+              Hospitality Pricing
+            </Link>
+            <Link
+              href="/hospitality"
+              className="inline-block border border-slate-300 bg-white text-[#0A1628] px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-100 transition"
+            >
+              Hospitality Page
             </Link>
           </div>
         </div>
