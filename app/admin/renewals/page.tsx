@@ -8,9 +8,18 @@ interface CompanyRow {
   id: string;
   name: string;
   annual_price: number;
+  currency?: string | null;
   renewal_date: string | null;
   license_count: number;
   created_at: string;
+}
+
+type PaymentMethod = "manual" | "paystack" | "flutterwave" | "stripe";
+
+function formatMoney(amount: number, currency?: string | null): string {
+  const code = String(currency || "NGN").toUpperCase();
+  const symbol = code === "USD" ? "$" : "₦";
+  return `${symbol}${Number(amount || 0).toLocaleString()}`;
 }
 
 export default function RenewalsPage() {
@@ -36,13 +45,18 @@ export default function RenewalsPage() {
   const [showToast, setShowToast] = useState(false);
 
   const [sending, setSending] = useState(false);
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
+
+  // Paid confirmation modal state
+  const [paidTarget, setPaidTarget] = useState<CompanyRow | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
+  const [yearsToExtend, setYearsToExtend] = useState<number>(1);
 
   const showSuccess = (msg: string) => {
     setToastMessage(msg);
     setShowToast(true);
   };
 
-  // Debounce search
   useEffect(() => {
     const t = setTimeout(
       () => setDebouncedSearch(search.trim().toLowerCase()),
@@ -51,7 +65,6 @@ export default function RenewalsPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  // Renewal Logic
   const renewalState = useCallback((renewal_date: string | null) => {
     if (!renewal_date) return "Unknown";
 
@@ -107,6 +120,7 @@ export default function RenewalsPage() {
     const headers = [
       "Company",
       "Annual Price",
+      "Currency",
       "Renewal Date",
       "License Count",
       "Renewal State",
@@ -115,6 +129,7 @@ export default function RenewalsPage() {
     const csvRows = rows.map((c) => [
       c.name,
       c.annual_price,
+      c.currency || "NGN",
       c.renewal_date || "Unknown",
       c.license_count,
       renewalState(c.renewal_date),
@@ -122,29 +137,61 @@ export default function RenewalsPage() {
 
     const csvContent = [headers, ...csvRows]
       .map((row) =>
-        row
-          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
-          .join(",")
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")
       )
       .join("\n");
 
-    const blob = new Blob([csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
     link.href = url;
-    link.download = `renewals-${new Date().toISOString()}.csv`;
+    link.download = `renewals-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
 
     URL.revokeObjectURL(url);
   };
 
-  // Auto-email reminder
+  const loadCompanies = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+
+      if (debouncedSearch) params.set("search", debouncedSearch);
+
+      const res = await fetch(`/api/admin/renewals?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        setErrorMsg(json.message || "Failed to load renewals.");
+        setLoading(false);
+        return;
+      }
+
+      setCompanies(json.data || []);
+      setTotalCount(json.total || 0);
+    } catch {
+      setErrorMsg("Network error loading renewals.");
+    }
+
+    setLoading(false);
+  }, [page, debouncedSearch]);
+
+  useEffect(() => {
+    loadCompanies();
+  }, [loadCompanies]);
+
   const sendReminder = async (id: string) => {
     try {
       setSending(true);
+      setBusyRowId(id);
 
       const res = await fetch("/api/admin/renewals/notify-company", {
         method: "POST",
@@ -156,6 +203,7 @@ export default function RenewalsPage() {
       showSuccess(json.message || "Reminder sent successfully");
     } finally {
       setSending(false);
+      setBusyRowId(null);
     }
   };
 
@@ -179,39 +227,100 @@ export default function RenewalsPage() {
     }
   };
 
-  // Load companies
-  const loadCompanies = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
+  // Clear expired status back to normal (extends renewal without logging income)
+  const handleClearExpired = async (company: CompanyRow) => {
+    try {
+      setBusyRowId(company.id);
+      setErrorMsg(null);
 
-    const params = new URLSearchParams({
-      page: String(page),
-      pageSize: String(pageSize),
-    });
+      const res = await fetch("/api/admin/renewals/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId: company.id,
+          action: "clear",
+          years: 1,
+          currency: company.currency || "NGN",
+        }),
+      });
 
-    if (debouncedSearch) params.set("search", debouncedSearch);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setErrorMsg(json.message || "Failed to clear expired status.");
+        return;
+      }
 
-    const res = await fetch(`/api/admin/renewals?${params.toString()}`);
-    const json = await res.json();
-
-    if (!json.success) {
-      setErrorMsg(json.message || "Failed to load renewals.");
-      setLoading(false);
-      return;
+      setCompanies((prev) =>
+        prev.map((row) =>
+          row.id === company.id
+            ? { ...row, renewal_date: json.renewalDate }
+            : row
+        )
+      );
+      showSuccess(
+        json.message || `${company.name} cleared from expired list.`
+      );
+    } catch {
+      setErrorMsg("Network error clearing expired company.");
+    } finally {
+      setBusyRowId(null);
     }
+  };
 
-    setCompanies(json.data || []);
-    setTotalCount(json.total || 0);
-    setLoading(false);
-  }, [page, debouncedSearch]);
+  // Confirm Paid -> extends renewal + logs EMR financial income + reactivates annual licenses
+  const handleConfirmPaid = async () => {
+    if (!paidTarget) return;
+    const target = paidTarget;
 
-  useEffect(() => {
-    loadCompanies();
-  }, [loadCompanies]);
+    try {
+      setBusyRowId(target.id);
+      setErrorMsg(null);
+
+      const res = await fetch("/api/admin/renewals/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId: target.id,
+          action: "paid",
+          years: yearsToExtend,
+          provider: paymentMethod,
+          currency: target.currency || "NGN",
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setErrorMsg(json.message || "Failed to mark renewal as paid.");
+        return;
+      }
+
+      setCompanies((prev) =>
+        prev.map((row) =>
+          row.id === target.id
+            ? { ...row, renewal_date: json.renewalDate }
+            : row
+        )
+      );
+      setPaidTarget(null);
+
+      const licenseNote =
+        typeof json.licensesUpdated === "number"
+          ? ` (${json.licensesUpdated} annual license${json.licensesUpdated === 1 ? "" : "s"} active)`
+          : "";
+      showSuccess(
+        (json.message ||
+          `${target.name} marked as Paid and logged to financial income.`) +
+          licenseNote
+      );
+    } catch {
+      setErrorMsg("Network error recording renewal payment.");
+    } finally {
+      setBusyRowId(null);
+    }
+  };
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
-  // Buckets (memoized for performance)
   const expired = useMemo(
     () => companies.filter((c) => renewalState(c.renewal_date) === "Expired"),
     [companies, renewalState]
@@ -235,7 +344,6 @@ export default function RenewalsPage() {
     [companies, renewalState]
   );
 
-  // Reusable table
   const renderTable = (rows: CompanyRow[]) => (
     <div className="overflow-x-auto border border-slate-200 rounded-2xl">
       <table className="w-full text-sm text-left border-collapse">
@@ -246,8 +354,7 @@ export default function RenewalsPage() {
                 type="checkbox"
                 onChange={() => toggleSelectAll(rows)}
                 checked={
-                  rows.length > 0 &&
-                  rows.every((x) => selected.includes(x.id))
+                  rows.length > 0 && rows.every((x) => selected.includes(x.id))
                 }
               />
             </th>
@@ -273,12 +380,12 @@ export default function RenewalsPage() {
           ) : (
             rows.map((c) => {
               const state = renewalState(c.renewal_date);
+              const isBusy = busyRowId === c.id;
 
               let badgeClass =
                 "bg-slate-100 text-slate-700 border border-slate-200";
               if (state === "Expired") {
-                badgeClass =
-                  "bg-rose-50 text-rose-700 border border-rose-200";
+                badgeClass = "bg-rose-50 text-rose-700 border border-rose-200";
               } else if (state.includes("3 days")) {
                 badgeClass = "bg-red-50 text-red-700 border border-red-200";
               } else if (state.includes("7 days")) {
@@ -309,7 +416,7 @@ export default function RenewalsPage() {
                   </td>
 
                   <td className="px-4 py-3.5 font-semibold text-slate-700 whitespace-nowrap">
-                    ₦{Number(c.annual_price).toLocaleString()}
+                    {formatMoney(c.annual_price, c.currency)}
                   </td>
 
                   <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
@@ -331,16 +438,38 @@ export default function RenewalsPage() {
                   </td>
 
                   <td className="px-4 py-3.5 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        disabled={sending}
+                        disabled={sending || isBusy}
                         onClick={() => sendReminder(c.id)}
-                        className={`px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200 hover:bg-blue-100 font-bold text-xs transition ${
-                          sending ? "opacity-50 cursor-not-allowed" : ""
-                        }`}
+                        className="px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200 hover:bg-blue-100 font-bold text-xs transition disabled:opacity-50"
                       >
                         Remind
+                      </button>
+
+                      {state === "Expired" && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleClearExpired(c)}
+                          className="px-3 py-1 rounded-full bg-slate-100 text-[#0A1628] border border-slate-300 hover:bg-slate-200 font-bold text-xs transition disabled:opacity-50"
+                        >
+                          {isBusy ? "Clearing…" : "Clear"}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setPaymentMethod("manual");
+                          setYearsToExtend(1);
+                          setPaidTarget(c);
+                        }}
+                        className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold text-xs transition disabled:opacity-50"
+                      >
+                        Paid
                       </button>
 
                       <Link
@@ -374,7 +503,7 @@ export default function RenewalsPage() {
               Subscription <span className="text-[#2563EB]">Renewals</span>
             </h1>
             <p className="text-sm text-slate-600 mt-1 m-0">
-              Monitor expired and upcoming annual renewals, send reminders, and export CSV reports.
+              Monitor expired renewals, clear expired flags back to normal, or mark renewals paid to record income and unlock annual EMR licenses.
             </p>
           </div>
 
@@ -420,7 +549,6 @@ export default function RenewalsPage() {
               {expired.length}
             </p>
           </div>
-
           <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-red-700 m-0">
               Due in 3 Days
@@ -429,7 +557,6 @@ export default function RenewalsPage() {
               {due3.length}
             </p>
           </div>
-
           <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-orange-700 m-0">
               Due in 7 Days
@@ -438,7 +565,6 @@ export default function RenewalsPage() {
               {due7.length}
             </p>
           </div>
-
           <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-2xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] m-0">
               Due in 30 Days
@@ -456,10 +582,8 @@ export default function RenewalsPage() {
             onClick={() => setOpenExpired(!openExpired)}
             className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
           >
-            <span className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                Expired ({expired.length})
-              </span>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+              Expired ({expired.length})
             </span>
             <span className="text-xs text-slate-500">
               {openExpired ? "▲" : "▼"}
@@ -469,7 +593,6 @@ export default function RenewalsPage() {
           {openExpired && (
             <div className="p-5 space-y-4 border-t border-slate-200">
               {renderTable(expired)}
-
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -479,7 +602,6 @@ export default function RenewalsPage() {
                 >
                   Send Bulk Reminders (Expired)
                 </button>
-
                 <button
                   type="button"
                   onClick={() => exportCSV(expired)}
@@ -492,134 +614,73 @@ export default function RenewalsPage() {
           )}
         </div>
 
-        {/* 3 DAYS */}
-        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setOpen3(!open3)}
-            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
+        {/* 3 / 7 / 30 DAY BUCKETS */}
+        {[
+          {
+            label: "Due in 3 Days",
+            rows: due3,
+            open: open3,
+            setOpen: setOpen3,
+            badge: "bg-red-50 text-red-700 border-red-200",
+          },
+          {
+            label: "Due in 7 Days",
+            rows: due7,
+            open: open7,
+            setOpen: setOpen7,
+            badge: "bg-orange-50 text-orange-700 border-orange-200",
+          },
+          {
+            label: "Due in 30 Days",
+            rows: due30,
+            open: open30,
+            setOpen: setOpen30,
+            badge: "bg-amber-50 text-amber-800 border-amber-200",
+          },
+        ].map((bucket) => (
+          <div
+            key={bucket.label}
+            className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden"
           >
-            <span className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
-                Due in 3 Days ({due3.length})
+            <button
+              type="button"
+              onClick={() => bucket.setOpen(!bucket.open)}
+              className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
+            >
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${bucket.badge}`}
+              >
+                {bucket.label} ({bucket.rows.length})
               </span>
-            </span>
-            <span className="text-xs text-slate-500">
-              {open3 ? "▲" : "▼"}
-            </span>
-          </button>
-
-          {open3 && (
-            <div className="p-5 space-y-4 border-t border-slate-200">
-              {renderTable(due3)}
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  disabled={sending}
-                  onClick={() => bulkNotify(due3)}
-                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
-                >
-                  Send Bulk Reminders
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => exportCSV(due3)}
-                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
-                >
-                  Export CSV
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* 7 DAYS */}
-        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setOpen7(!open7)}
-            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
-          >
-            <span className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200">
-                Due in 7 Days ({due7.length})
+              <span className="text-xs text-slate-500">
+                {bucket.open ? "▲" : "▼"}
               </span>
-            </span>
-            <span className="text-xs text-slate-500">
-              {open7 ? "▲" : "▼"}
-            </span>
-          </button>
+            </button>
 
-          {open7 && (
-            <div className="p-5 space-y-4 border-t border-slate-200">
-              {renderTable(due7)}
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  disabled={sending}
-                  onClick={() => bulkNotify(due7)}
-                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
-                >
-                  Send Bulk Reminders
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => exportCSV(due7)}
-                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
-                >
-                  Export CSV
-                </button>
+            {bucket.open && (
+              <div className="p-5 space-y-4 border-t border-slate-200">
+                {renderTable(bucket.rows)}
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() => bulkNotify(bucket.rows)}
+                    className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
+                  >
+                    Send Bulk Reminders
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportCSV(bucket.rows)}
+                    className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
+                  >
+                    Export CSV
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* 30 DAYS */}
-        <div className="bg-white shadow-2xs rounded-3xl border border-slate-200 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setOpen30(!open30)}
-            className="w-full flex justify-between items-center px-6 py-4 text-left font-bold text-sm text-[#0A1628] bg-slate-50/70 hover:bg-slate-100/70 transition"
-          >
-            <span className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                Due in 30 Days ({due30.length})
-              </span>
-            </span>
-            <span className="text-xs text-slate-500">
-              {open30 ? "▲" : "▼"}
-            </span>
-          </button>
-
-          {open30 && (
-            <div className="p-5 space-y-4 border-t border-slate-200">
-              {renderTable(due30)}
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  disabled={sending}
-                  onClick={() => bulkNotify(due30)}
-                  className="px-5 py-2.5 bg-[#2563EB] text-white text-xs font-bold rounded-full shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
-                >
-                  Send Bulk Reminders
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => exportCSV(due30)}
-                  className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full shadow-2xs hover:bg-slate-100 transition"
-                >
-                  Export CSV
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        ))}
 
         {/* PAGINATION */}
         {totalPages > 1 && (
@@ -628,48 +689,92 @@ export default function RenewalsPage() {
               type="button"
               disabled={page === 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className={`px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full transition ${
-                page === 1
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:bg-slate-100"
-              }`}
+              className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40"
             >
               Previous
             </button>
-
-            <div className="flex flex-wrap gap-2">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  type="button"
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`px-3.5 py-1.5 border text-xs font-bold rounded-full transition ${
-                    p === page
-                      ? "bg-[#0A1628] text-white border-[#0A1628]"
-                      : "bg-white text-[#0A1628] border-slate-300 hover:bg-slate-100"
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-
+            <span className="text-xs font-bold text-slate-600">
+              Page {page} of {totalPages}
+            </span>
             <button
               type="button"
               disabled={page === totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className={`px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full transition ${
-                page === totalPages
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:bg-slate-100"
-              }`}
+              className="px-5 py-2.5 bg-white border border-slate-300 text-[#0A1628] text-xs font-bold rounded-full disabled:opacity-40"
             >
               Next
             </button>
           </div>
         )}
 
-        {/* SUCCESS TOAST */}
+        {/* PAID CONFIRMATION MODAL */}
+        {paidTarget && (
+          <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+              <h2 className="text-lg font-extrabold m-0">
+                Record Renewal as Paid
+              </h2>
+              <p className="text-sm text-slate-600 m-0">
+                Acknowledge{" "}
+                <strong className="text-[#0A1628]">{paidTarget.name}</strong> (
+                {formatMoney(paidTarget.annual_price, paidTarget.currency)}) as
+                paid, post it to EMR Financial Income, and reactivate annual
+                licenses.
+              </p>
+
+              <div className="space-y-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Payment Channel
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) =>
+                      setPaymentMethod(e.target.value as PaymentMethod)
+                    }
+                    className="mt-1 w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white text-[#0A1628]"
+                  >
+                    <option value="manual">Manual / Bank Transfer</option>
+                    <option value="paystack">Paystack</option>
+                    <option value="flutterwave">Flutterwave</option>
+                    <option value="stripe">Stripe</option>
+                  </select>
+                </label>
+
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Extend Renewal By
+                  <select
+                    value={yearsToExtend}
+                    onChange={(e) => setYearsToExtend(Number(e.target.value))}
+                    className="mt-1 w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white text-[#0A1628]"
+                  >
+                    <option value={1}>1 Year</option>
+                    <option value={2}>2 Years</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPaidTarget(null)}
+                  className="px-4 py-2 rounded-full border border-slate-300 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={busyRowId === paidTarget.id}
+                  onClick={handleConfirmPaid}
+                  className="px-5 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {busyRowId === paidTarget.id
+                    ? "Recording…"
+                    : "Confirm Paid & Log Income"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <Toast
           message={toastMessage}
           show={showToast}

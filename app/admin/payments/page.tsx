@@ -9,6 +9,9 @@ import UserDrawer from "@/components/payments/user";
 import ViewPaymentModal from "@/components/payments/modal";
 import ExportBar from "@/components/payments/export";
 
+export type ProductLine = "EMR" | "HOSPITALITY";
+export type ProductLineScope = "ALL" | ProductLine;
+
 export type PaymentRow = {
   id: string;
   userid: string | null;
@@ -23,14 +26,17 @@ export type PaymentRow = {
   created_at: string | null;
   admin_notes?: string | null;
 
-  // NEW FIELDS FOR BUY PAGE + LICENSE LOGIC
+  // Product-line & license fields
+  productLine?: ProductLine | null; // "EMR" | "HOSPITALITY"
+  revenueType?: string | null; // "LICENSE" | "REGISTRATION" | "RENEWAL" | "ADDON" | "REFUND"
+  licenseCode?: string | null;
   clientId?: string | null;
   clientCompanyName?: string | null;
-  paymentType?: string | null; // e.g. NEW_LICENSE_PURCHASE, ANNUAL_RENEWAL, ADDITIONAL_LICENSE
-  plan?: string | null; // starter, pro, enterprise
-  quantity?: number | null; // number of licenses in this payment
-  licenseCount?: number | null; // licenses actually created/affected
-  isNewClient?: boolean | null; // true if this payment created a new client
+  paymentType?: string | null;
+  plan?: string | null;
+  quantity?: number | null;
+  licenseCount?: number | null;
+  isNewClient?: boolean | null;
 };
 
 export type UserDetails = {
@@ -47,10 +53,23 @@ export type TimelineEvent = {
   created_at: string;
 };
 
-export default function AdminPaymentsPage() {
+interface AdminPaymentsPageProps {
+  productLine?: ProductLineScope;
+}
+
+function formatMoney(amount: number, currency?: string | null) {
+  const code = (currency || "NGN").toUpperCase();
+  const symbol = code === "USD" ? "$" : code === "EUR" ? "€" : code === "GBP" ? "£" : "₦";
+  return `${symbol}${Number(amount || 0).toLocaleString()}`;
+}
+
+export default function AdminPaymentsPage({
+  productLine = "ALL",
+}: AdminPaymentsPageProps) {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [scopeFilter, setScopeFilter] = useState<ProductLineScope>(productLine);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [gatewayFilter, setGatewayFilter] = useState<string>("ALL");
@@ -80,17 +99,30 @@ export default function AdminPaymentsPage() {
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
 
   useEffect(() => {
-    loadPayments();
-  }, []);
+    setScopeFilter(productLine);
+  }, [productLine]);
 
-  async function loadPayments() {
+  useEffect(() => {
+    loadPayments(productLine);
+  }, [productLine]);
+
+  async function loadPayments(targetScope: ProductLineScope) {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/admin/payments/list", {
-        method: "GET",
-        credentials: "include",
-      });
+      const params = new URLSearchParams();
+      if (targetScope !== "ALL") {
+        params.set("productLine", targetScope);
+      }
+
+      const query = params.toString();
+      const res = await fetch(
+        `/api/admin/payments/list${query ? `?${query}` : ""}`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
 
       const json = await res.json();
 
@@ -100,8 +132,15 @@ export default function AdminPaymentsPage() {
         return;
       }
 
-      // Expecting backend to start returning extended fields gradually
-      setPayments(json.data || []);
+      const normalized: PaymentRow[] = (json.data || []).map((row: PaymentRow) => ({
+        ...row,
+        productLine:
+          row.productLine === "HOSPITALITY" || row.productLine === "EMR"
+            ? row.productLine
+            : "EMR",
+      }));
+
+      setPayments(normalized);
     } catch (err) {
       console.error("Network error:", err);
     }
@@ -128,11 +167,11 @@ export default function AdminPaymentsPage() {
     if (!created) return false;
     const createdDate = new Date(created).getTime();
     if (dateFrom) {
-      const from = new Date(dateFrom).getTime();
+      const from = new Date(`${dateFrom}T00:00:00`).getTime();
       if (createdDate < from) return false;
     }
     if (dateTo) {
-      const to = new Date(dateTo).getTime();
+      const to = new Date(`${dateTo}T23:59:59.999`).getTime();
       if (createdDate > to) return false;
     }
     return true;
@@ -172,11 +211,17 @@ export default function AdminPaymentsPage() {
 
   const processed = useMemo(() => {
     let rows = [...payments];
-
-    const s = search.toLowerCase();
+    const s = search.trim().toLowerCase();
 
     rows = rows.filter((p) => {
+      const rowLine = (p.productLine || "EMR").toUpperCase();
+      const matchesScope =
+        productLine !== "ALL"
+          ? rowLine === productLine
+          : scopeFilter === "ALL" || rowLine === scopeFilter;
+
       const matchesSearch =
+        !s ||
         (p.id ?? "").toLowerCase().includes(s) ||
         (p.invoice_id ?? "").toLowerCase().includes(s) ||
         (p.email ?? "").toLowerCase().includes(s) ||
@@ -184,6 +229,8 @@ export default function AdminPaymentsPage() {
         (p.gateway ?? "").toLowerCase().includes(s) ||
         (p.channel ?? "").toLowerCase().includes(s) ||
         (p.status ?? "").toLowerCase().includes(s) ||
+        (p.productLine ?? "").toLowerCase().includes(s) ||
+        (p.licenseCode ?? "").toLowerCase().includes(s) ||
         (p.clientCompanyName ?? "").toLowerCase().includes(s) ||
         (p.paymentType ?? "").toLowerCase().includes(s);
 
@@ -203,6 +250,7 @@ export default function AdminPaymentsPage() {
       const matchesAmount = applyAmountFilter(p.amount);
 
       return (
+        matchesScope &&
         matchesSearch &&
         matchesStatus &&
         matchesGateway &&
@@ -223,6 +271,8 @@ export default function AdminPaymentsPage() {
     return rows;
   }, [
     payments,
+    productLine,
+    scopeFilter,
     search,
     statusFilter,
     gatewayFilter,
@@ -254,14 +304,24 @@ export default function AdminPaymentsPage() {
     new Set(payments.map((p) => p.channel).filter(Boolean))
   ) as string[];
 
-  function totalAmount() {
-    return processed.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-  }
+  const totalsByCurrency = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const p of processed) {
+      if ((p.status || "").toLowerCase() === "failed") continue;
+      const cur = (p.currency || "NGN").toUpperCase();
+      map[cur] = (map[cur] || 0) + Number(p.amount || 0);
+    }
+    return map;
+  }, [processed]);
 
-  // LICENSE + CLIENT METRICS (from payments metadata)
-  const licenseMetrics = useMemo(() => {
+  const productSplit = useMemo(() => {
     const successful = processed.filter(
       (p) => (p.status || "").toLowerCase() === "success"
+    );
+
+    const emr = successful.filter((p) => (p.productLine || "EMR") === "EMR");
+    const hospitality = successful.filter(
+      (p) => p.productLine === "HOSPITALITY"
     );
 
     const totalLicensesFromPayments = successful.reduce((sum, p) => {
@@ -269,8 +329,8 @@ export default function AdminPaymentsPage() {
         (p.licenseCount ?? null) !== null
           ? Number(p.licenseCount)
           : p.quantity
-          ? Number(p.quantity)
-          : 0;
+            ? Number(p.quantity)
+            : 0;
       return sum + (isNaN(count) ? 0 : count);
     }, 0);
 
@@ -285,21 +345,25 @@ export default function AdminPaymentsPage() {
         .filter((id): id is string => !!id)
     );
 
-    const buyPagePayments = successful.filter(
-      (p) =>
-        (p.paymentType || "").toUpperCase() === "NEW_LICENSE_PURCHASE" ||
-        (p.paymentType || "").toUpperCase() === "BUY_LICENSE"
-    );
+    const buyPagePayments = successful.filter((p) => {
+      const t = (p.paymentType || p.revenueType || "").toUpperCase();
+      return (
+        t === "NEW_LICENSE_PURCHASE" ||
+        t === "BUY_LICENSE" ||
+        t === "LICENSE" ||
+        t === "REGISTRATION"
+      );
+    });
 
-    const renewalPayments = successful.filter(
-      (p) =>
-        (p.paymentType || "").toUpperCase() === "ANNUAL_RENEWAL" ||
-        (p.paymentType || "").toUpperCase() === "RENEWAL"
-    );
+    const renewalPayments = successful.filter((p) => {
+      const t = (p.paymentType || p.revenueType || "").toUpperCase();
+      return t === "ANNUAL_RENEWAL" || t === "RENEWAL";
+    });
 
     return {
+      emrCount: emr.length,
+      hospitalityCount: hospitality.length,
       totalLicensesFromPayments,
-      totalSuccessfulPayments: successful.length,
       totalClients: clientIds.size,
       totalNewClients: newClientIds.size,
       totalBuyPayments: buyPagePayments.length,
@@ -307,13 +371,25 @@ export default function AdminPaymentsPage() {
     };
   }, [processed]);
 
+  const headerTitle =
+    productLine === "EMR"
+      ? "EMR Financial Income"
+      : productLine === "HOSPITALITY"
+        ? "Hospitality Financial Income"
+        : "Global Financial Income";
+
+  const headerSubtitle =
+    productLine === "EMR"
+      ? "Admin-only income statement for EMR licenses, registrations, and renewals."
+      : productLine === "HOSPITALITY"
+        ? "Admin-only income statement for Hospitality subscriptions, licenses, and renewals."
+        : "Combined global income statement across all EMR & Hospitality licenses, registrations, and renewals.";
+
   async function openUserDrawer(userid: string | null) {
     if (!userid) return;
-
     try {
       const res = await fetch(`/api/admin/payments/user?userid=${userid}`);
       const json = await res.json();
-
       if (res.ok && json.data) {
         setUserDetails(json.data);
         setUserDrawerOpen(true);
@@ -329,7 +405,6 @@ export default function AdminPaymentsPage() {
         `/api/admin/payments/timeline?payment_id=${paymentId}`
       );
       const json = await res.json();
-
       if (res.ok) {
         setTimelineEvents(json.data || []);
         setTimelineOpen(true);
@@ -371,41 +446,80 @@ export default function AdminPaymentsPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
               <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-              CentralCore Billing &amp; Settlements
+              CentralCore Admin &bull; {productLine === "ALL" ? "Global Finance" : `${productLine} Finance`}
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628] mt-2">
-              Payments <span className="text-[#2563EB]">Ledger</span>
+              {headerTitle}
             </h1>
-            <p className="text-sm text-slate-600 mt-1 m-0">
-              Track license purchases, renewals, payment channels, invoices, and transaction timelines.
-            </p>
+            <p className="text-sm text-slate-600 mt-1 m-0">{headerSubtitle}</p>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB] self-start sm:self-auto">
-            <span>Filtered Records:</span>
-            <span>{processed.length}</span>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {productLine === "ALL" && (
+              <div className="inline-flex rounded-full bg-slate-100 p-1 border border-slate-200">
+                {(["ALL", "EMR", "HOSPITALITY"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => {
+                      setScopeFilter(tab);
+                      setPage(1);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                      scopeFilter === tab
+                        ? "bg-[#0A1628] text-white"
+                        : "text-slate-600 hover:text-[#0A1628]"
+                    }`}
+                  >
+                    {tab === "ALL" ? "All" : tab}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-xs font-bold text-[#2563EB]">
+              <span>Filtered Records:</span>
+              <span>{processed.length}</span>
+            </div>
           </div>
         </div>
 
-        {/* Existing analytics (count + amount) */}
-        <Analytics totalCount={processed.length} totalAmount={totalAmount()} />
+        {/* Analytics + Currency Breakdown */}
+        <Analytics
+          totalCount={processed.length}
+          totalAmount={totalsByCurrency["NGN"] ?? 0}
+        />
 
-        {/* LICENSE + CLIENT SUMMARY BAR */}
+        {Object.keys(totalsByCurrency).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(totalsByCurrency).map(([cur, amt]) => (
+              <span
+                key={cur}
+                className="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#0A1628]"
+              >
+                {cur} Total: {formatMoney(amt, cur)}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* PRODUCT + LICENSE + CLIENT SUMMARY BAR */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs hover:border-blue-300 transition">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
-                Total Licenses (successful payments)
+                Total Licenses (successful)
               </p>
               <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Licenses
               </span>
             </div>
             <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0A1628] m-0">
-              {licenseMetrics.totalLicensesFromPayments.toLocaleString()}
+              {productSplit.totalLicensesFromPayments.toLocaleString()}
             </p>
             <p className="text-xs text-slate-500 mt-1.5 m-0">
-              Sum of licenseCount / quantity on successful payments
+              EMR paid: {productSplit.emrCount} &middot; Hospitality paid:{" "}
+              {productSplit.hospitalityCount}
             </p>
           </div>
 
@@ -419,9 +533,9 @@ export default function AdminPaymentsPage() {
               </span>
             </div>
             <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0A1628] m-0">
-              {licenseMetrics.totalNewClients}{" "}
+              {productSplit.totalNewClients}{" "}
               <span className="text-sm font-semibold text-slate-500">
-                / {licenseMetrics.totalClients}
+                / {productSplit.totalClients}
               </span>
             </p>
             <p className="text-xs text-slate-500 mt-1.5 m-0">
@@ -432,24 +546,24 @@ export default function AdminPaymentsPage() {
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xs hover:border-blue-300 transition">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
-                Buy vs Renewal Payments
+                License &amp; Registration Mix
               </p>
               <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0A1628] border border-slate-200">
                 Mix
               </span>
             </div>
             <p className="mt-3 text-lg font-extrabold text-[#0A1628] m-0">
-              Buy:{" "}
+              License/Reg:{" "}
               <span className="text-[#2563EB]">
-                {licenseMetrics.totalBuyPayments}
+                {productSplit.totalBuyPayments}
               </span>{" "}
               &middot; Renewal:{" "}
               <span className="text-[#0A1628]">
-                {licenseMetrics.totalRenewalPayments}
+                {productSplit.totalRenewalPayments}
               </span>
             </p>
             <p className="text-xs text-slate-500 mt-1.5 m-0">
-              Classified via paymentType (NEW_LICENSE_PURCHASE / ANNUAL_RENEWAL)
+              Classified via paymentType / revenueType
             </p>
           </div>
         </div>
@@ -458,7 +572,7 @@ export default function AdminPaymentsPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-wrap gap-3 items-center">
           <input
             type="text"
-            placeholder="Search by ID, email, reference, invoice, client, type..."
+            placeholder="Search by ID, email, reference, license code, invoice, client..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -480,13 +594,13 @@ export default function AdminPaymentsPage() {
 
         {loading && (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-600 shadow-2xs">
-            Loading payments…
+            Loading financial statement…
           </div>
         )}
 
         {!loading && processed.length === 0 && (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-sm text-slate-500 shadow-2xs">
-            No payments found.
+            No payments found for this view.
           </div>
         )}
 
@@ -501,6 +615,7 @@ export default function AdminPaymentsPage() {
                   >
                     Created{getSortIcon("created_at")}
                   </th>
+                  <th className="px-4 py-3.5 font-bold">Product</th>
                   <th
                     className="px-4 py-3.5 cursor-pointer font-bold select-none"
                     onClick={() => handleSort("amount")}
@@ -533,20 +648,31 @@ export default function AdminPaymentsPage() {
                       : p.quantity ?? null;
 
                   const statusLower = (p.status || "").toLowerCase();
+                  const line = p.productLine || "EMR";
+                  const typeLabel = p.paymentType || p.revenueType || null;
 
                   return (
-                    <tr
-                      key={p.id}
-                      className="hover:bg-slate-50/80 transition"
-                    >
+                    <tr key={p.id} className="hover:bg-slate-50/80 transition">
                       <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                         {p.created_at
                           ? new Date(p.created_at).toLocaleString()
                           : "—"}
                       </td>
 
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                            line === "HOSPITALITY"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                              : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          }`}
+                        >
+                          {line}
+                        </span>
+                      </td>
+
                       <td className="px-4 py-3.5 font-extrabold text-[#0A1628] whitespace-nowrap">
-                        ₦{Number(p.amount).toLocaleString()}
+                        {formatMoney(p.amount, p.currency)}
                       </td>
 
                       <td className="px-4 py-3.5 text-slate-700">
@@ -565,9 +691,7 @@ export default function AdminPaymentsPage() {
                             {p.clientId}
                           </span>
                         ) : (
-                          <span className="text-slate-400 italic">
-                            No client
-                          </span>
+                          <span className="text-slate-400 italic">No client</span>
                         )}
                       </td>
 
@@ -578,11 +702,11 @@ export default function AdminPaymentsPage() {
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <span
                           className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${
-                            statusLower === "success"
+                            statusLower === "success" || statusLower === "paid"
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                               : statusLower === "failed"
-                              ? "bg-red-50 text-red-700 border-red-200"
-                              : "bg-slate-100 text-slate-700 border-slate-200"
+                                ? "bg-red-50 text-red-700 border-red-200"
+                                : "bg-slate-100 text-slate-700 border-slate-200"
                           }`}
                         >
                           {p.status || "UNKNOWN"}
@@ -602,9 +726,9 @@ export default function AdminPaymentsPage() {
                       </td>
 
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        {p.paymentType ? (
+                        {typeLabel ? (
                           <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#2563EB] border border-blue-200">
-                            {p.paymentType}
+                            {typeLabel}
                           </span>
                         ) : (
                           <span className="text-slate-400 italic">—</span>
