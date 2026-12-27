@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { decryptSecret } from "@/lib/hospitality/payments/crypto";
@@ -42,6 +43,11 @@ export async function POST(req: Request) {
   const provider = cfgRow.provider as PaymentProvider;
   const adapter = getPaymentAdapter(provider);
 
+  const reference =
+    typeof body?.reference === "string" && body.reference.trim()
+      ? body.reference.trim()
+      : `hosp_${tenantId}_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+
   const session = await adapter.createCheckout(
     {
       tenantId,
@@ -59,13 +65,14 @@ export async function POST(req: Request) {
     {
       bookingId,
       tenantId,
+      reference,
       amountMinor,
       currency,
       customerEmail,
       callbackUrl,
-      metadata: { bookingId, tenantId },
+      metadata: { bookingId, tenantId, reference },
     }
   );
 
-  return NextResponse.json({ ok: true, session });
+  return NextResponse.json({ ok: true, reference, session });
 }
