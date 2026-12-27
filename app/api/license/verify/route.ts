@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_GRACE_DAYS = 7;
 const MAX_OFFLINE_RECEIPT_DAYS = 14;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 type BillingModel = "ANNUAL" | "PERPETUAL";
 
@@ -24,6 +25,47 @@ function signReceipt(payload: Record<string, unknown>): string {
     .digest("base64url");
 
   return `${encoded}.${sig}`;
+}
+
+function normalizeActivatedAt(raw: unknown, fallbackIso: string): string {
+  if (typeof raw !== "string" || !raw.trim()) return fallbackIso;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return fallbackIso;
+  const nowMs = Date.now();
+  const minAllowedMs = nowMs - 365 * MS_PER_DAY;
+  if (parsed.getTime() > nowMs || parsed.getTime() < minAllowedMs) {
+    return fallbackIso;
+  }
+  return parsed.toISOString();
+}
+
+async function resolveAnnualDueDate(license: {
+  id: string;
+  client_id: string | null;
+  user_id?: string | null;
+  expires_at: string | null;
+}): Promise<string | null> {
+  if (license.expires_at) {
+    return license.expires_at;
+  }
+
+  // Fallback to client portal renewal date if licenses.expires_at is empty
+  if (license.client_id) {
+    const { data: invoice, error } = await supabaseAdmin
+      .from("invoices")
+      .select("due_date, status")
+      .eq("client_id", license.client_id)
+      .neq("status", "PAID")
+      .order("due_date", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!error && invoice?.due_date) {
+      return String(invoice.due_date);
+    }
+  }
+
+  return null;
 }
 
 export async function POST(req: Request) {
@@ -50,7 +92,7 @@ export async function POST(req: Request) {
   const { data: license, error: licErr } = await supabaseAdmin
     .from("licenses")
     .select(
-      "id, license_key, company_id, company_name, product_name, seat_limit, status, billing_model, grace_days, expires_at"
+      "id, license_key, client_id, user_id, plan, quantity, status, billing_model, expires_at"
     )
     .eq("license_key", licenseKey)
     .maybeSingle();
@@ -70,12 +112,74 @@ export async function POST(req: Request) {
   }
 
   const billingModel: BillingModel =
-    license.billing_model === "PERPETUAL" ? "PERPETUAL" : "ANNUAL";
+    String(license.billing_model || "").toUpperCase() === "PERPETUAL"
+      ? "PERPETUAL"
+      : "ANNUAL";
+  const licenseStatus = String(license.status || "").toUpperCase();
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
 
-  if (license.status === "REVOKED") {
+  // 1. Queued deactivation takes effect as soon as this machine checks in online
+  const { data: machineQueuedRow } = await supabaseAdmin
+    .from("license_activations")
+    .select("id, state, pending_deactivation")
+    .eq("license_id", license.id)
+    .eq("machine_fingerprint", machineFingerprint)
+    .eq("pending_deactivation", true)
+    .maybeSingle();
+
+  const { data: anyQueuedRows } = await supabaseAdmin
+    .from("license_activations")
+    .select("id")
+    .eq("license_id", license.id)
+    .eq("pending_deactivation", true);
+
+  if (machineQueuedRow || (anyQueuedRows && anyQueuedRows.length > 0)) {
+    if (machineQueuedRow) {
+      await supabaseAdmin
+        .from("license_activations")
+        .update({
+          state: "RELEASED",
+          pending_deactivation: false,
+          released_at: nowIso,
+          last_seen_at: nowIso,
+        })
+        .eq("id", machineQueuedRow.id);
+    }
+
+    await supabaseAdmin
+      .from("license_activations")
+      .update({
+        pending_deactivation: false,
+        released_at: nowIso,
+      })
+      .eq("license_id", license.id)
+      .eq("pending_deactivation", true);
+
+    await supabaseAdmin
+      .from("licenses")
+      .update({ status: "REVOKED" })
+      .eq("id", license.id);
+
     return NextResponse.json(
       {
         valid: false,
+        deactivated: true,
+        reason: "LICENSE_DEACTIVATED",
+        billingModel,
+        message:
+          "This license has been deactivated by CentralCore Admin and is now locked.",
+      },
+      { status: 403 }
+    );
+  }
+
+  // 2. Manual admin deactivation / revocation
+  if (licenseStatus === "REVOKED" || licenseStatus === "DEACTIVATED") {
+    return NextResponse.json(
+      {
+        valid: false,
+        deactivated: true,
         reason: "LICENSE_REVOKED",
         billingModel,
         message: "This license has been revoked. Contact CentralCore support.",
@@ -84,61 +188,93 @@ export async function POST(req: Request) {
     );
   }
 
-  const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
-  const graceDays =
-    typeof license.grace_days === "number" && license.grace_days >= 0
-      ? license.grace_days
-      : DEFAULT_GRACE_DAYS;
+  const graceDays = DEFAULT_GRACE_DAYS;
+  const seatLimit =
+    typeof license.quantity === "number" && license.quantity > 0
+      ? license.quantity
+      : 1;
+  const productName = license.plan || "CentralCore EMR";
 
+  // 3. Annual license due-date / renewal check before recording/updating machine telemetry
+  let effectiveExpiresAt = license.expires_at;
   let renewalState: "PERPETUAL" | "ACTIVE" | "GRACE_PERIOD" = "PERPETUAL";
-  let graceDeadlineMs = nowMs + MAX_OFFLINE_RECEIPT_DAYS * 24 * 60 * 60 * 1000;
+  let graceDeadlineMs = nowMs + MAX_OFFLINE_RECEIPT_DAYS * MS_PER_DAY;
+  let daysUntilExpiry: number | null = null;
 
   if (billingModel === "ANNUAL") {
-    if (!license.expires_at) {
+    effectiveExpiresAt = await resolveAnnualDueDate(license);
+
+    if (!effectiveExpiresAt) {
       return NextResponse.json(
         {
           valid: false,
+          deactivated: false,
           reason: "RENEWAL_REQUIRED",
           billingModel,
           expiresAt: null,
+          graceDays,
           message:
-            "Annual license has no active renewal date. Complete renewal payment to resume.",
+            "Annual license has no active renewal date. Complete renewal payment on the client portal to resume.",
         },
         { status: 402 }
       );
     }
 
-    const expiresMs = new Date(license.expires_at).getTime();
-    const renewalGraceEndMs = expiresMs + graceDays * 24 * 60 * 60 * 1000;
+    const expiresMs = new Date(effectiveExpiresAt).getTime();
+    if (Number.isNaN(expiresMs)) {
+      return NextResponse.json(
+        {
+          valid: false,
+          deactivated: false,
+          reason: "RENEWAL_REQUIRED",
+          billingModel,
+          expiresAt: effectiveExpiresAt,
+          graceDays,
+          message:
+            "Annual license renewal date is invalid. Contact CentralCore support.",
+        },
+        { status: 402 }
+      );
+    }
+
+    const renewalGraceEndMs = expiresMs + graceDays * MS_PER_DAY;
+    daysUntilExpiry = Math.ceil((expiresMs - nowMs) / MS_PER_DAY);
 
     if (nowMs > renewalGraceEndMs) {
       return NextResponse.json(
         {
           valid: false,
+          deactivated: false,
           reason: "RENEWAL_REQUIRED",
           billingModel,
-          expiresAt: license.expires_at,
+          expiresAt: effectiveExpiresAt,
           graceDays,
+          daysUntilExpiry,
           message:
-            "Annual license renewal is overdue. Pay the renewal fee to unlock the EMR Windows app.",
+            "Annual license renewal is overdue. Pay the renewal fee on the client portal to unlock the EMR Windows app.",
         },
         { status: 402 }
       );
     }
 
-    if (nowMs > expiresMs) {
-      renewalState = "GRACE_PERIOD";
-    } else {
-      renewalState = "ACTIVE";
-    }
-
+    renewalState = nowMs > expiresMs ? "GRACE_PERIOD" : "ACTIVE";
     graceDeadlineMs = Math.min(graceDeadlineMs, renewalGraceEndMs);
   }
 
+  let companyName: string | null = null;
+  if (license.client_id) {
+    const { data: company } = await supabaseAdmin
+      .from("companies")
+      .select("name")
+      .eq("id", license.client_id)
+      .maybeSingle();
+    companyName = company?.name ?? null;
+  }
+
+  // 4. Active license machine telemetry (only for active, non-overdue licenses)
   const { data: activeRows, error: actErr } = await supabaseAdmin
     .from("license_activations")
-    .select("id, machine_fingerprint, state")
+    .select("id, machine_fingerprint, state, activated_at")
     .eq("license_id", license.id)
     .eq("state", "ACTIVE");
 
@@ -154,17 +290,20 @@ export async function POST(req: Request) {
     (row) => row.machine_fingerprint === machineFingerprint
   );
 
+  let activationId: string;
+
   if (existing) {
+    activationId = existing.id;
+    const updatePayload: Record<string, unknown> = { last_seen_at: nowIso };
+    if (appVersion) updatePayload.app_version = appVersion;
+    if (machineLabel) updatePayload.machine_label = machineLabel;
+
     await supabaseAdmin
       .from("license_activations")
-      .update({
-        last_seen_at: nowIso,
-        app_version: appVersion ?? undefined,
-        machine_label: machineLabel ?? undefined,
-      })
+      .update(updatePayload)
       .eq("id", existing.id);
   } else {
-    if (activations.length >= license.seat_limit) {
+    if (activations.length >= seatLimit) {
       return NextResponse.json(
         {
           valid: false,
@@ -177,7 +316,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const { error: insErr } = await supabaseAdmin
+    const activatedAtIso = normalizeActivatedAt(body?.activatedAt, nowIso);
+
+    const { data: inserted, error: insErr } = await supabaseAdmin
       .from("license_activations")
       .insert({
         license_id: license.id,
@@ -185,16 +326,25 @@ export async function POST(req: Request) {
         machine_label: machineLabel,
         app_version: appVersion,
         state: "ACTIVE",
-        activated_at: nowIso,
+        pending_deactivation: false,
+        activated_at: activatedAtIso,
         last_seen_at: nowIso,
-      });
+      })
+      .select("id")
+      .single();
 
-    if (insErr) {
+    if (insErr || !inserted) {
       return NextResponse.json(
-        { valid: false, reason: "DB_ERROR", message: insErr.message },
+        {
+          valid: false,
+          reason: "DB_ERROR",
+          message: insErr?.message || "Failed to record machine activation.",
+        },
         { status: 500 }
       );
     }
+
+    activationId = inserted.id;
   }
 
   const graceUntil = new Date(graceDeadlineMs).toISOString();
@@ -203,12 +353,13 @@ export async function POST(req: Request) {
   try {
     receipt = signReceipt({
       licenseId: license.id,
+      activationId,
       licenseKey: license.license_key,
       machineFingerprint,
-      productName: license.product_name,
+      productName,
       billingModel,
       renewalState,
-      expiresAt: license.expires_at,
+      expiresAt: effectiveExpiresAt,
       graceUntil,
       verifiedAt: nowIso,
     });
@@ -219,12 +370,15 @@ export async function POST(req: Request) {
   return NextResponse.json({
     valid: true,
     licenseId: license.id,
-    companyId: license.company_id ?? null,
-    companyName: license.company_name,
-    productName: license.product_name,
+    activationId,
+    clientId: license.client_id ?? null,
+    companyName,
+    productName,
     billingModel,
     renewalState,
-    expiresAt: license.expires_at,
+    expiresAt: effectiveExpiresAt,
+    graceDays,
+    daysUntilExpiry,
     graceUntil,
     receipt,
   });

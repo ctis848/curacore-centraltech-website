@@ -25,6 +25,7 @@ import {
   ChevronDownIcon,
   ClipboardDocumentCheckIcon,
   ArrowRightOnRectangleIcon,
+  ComputerDesktopIcon,
 } from "@heroicons/react/24/outline";
 
 /* -----------------------------
@@ -57,9 +58,9 @@ const navItems: NavGroup[] = [
         icon: ChartBarIcon,
       },
       {
-        label: "Machine History",
-        href: "/admin/machine-history",
-        icon: WrenchScrewdriverIcon,
+        label: "Active Activations",
+        href: "/admin/license-activations",
+        icon: ComputerDesktopIcon,
       },
       {
         label: "Active Licenses",
