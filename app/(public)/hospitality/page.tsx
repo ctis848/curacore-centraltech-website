@@ -25,10 +25,6 @@ const PLAN_AMOUNTS_NGN: Record<PlanCode, number> = {
   ENTERPRISE: 0,
 };
 
-const DEMO_DOWNLOAD_FILE =
-  "CentralCore_Hospitality_Standalone_Deployment_Guide.docx";
-const DEMO_DOWNLOAD_URL = `/downloads/${DEMO_DOWNLOAD_FILE}`;
-
 function detectLocalCurrency(): CurrencyCode {
   if (typeof window === "undefined") return "NGN";
   try {
@@ -64,9 +60,8 @@ export default function HospitalityShowcasePage() {
   const [activeFilter, setActiveFilter] = useState<string>("All");
   const [heroIndex, setHeroIndex] = useState<number>(0);
 
-  // Demo download count state
-  const [demoDownloadCount, setDemoDownloadCount] = useState<number>(0);
-  const [downloadingDemo, setDownloadingDemo] = useState<boolean>(false);
+  // Total 1-week demo clients counter state
+  const [demoLaunchCount, setDemoLaunchCount] = useState<number>(0);
 
   // Payment-first gate state
   const [paidRefs, setPaidRefs] = useState<Partial<Record<PlanCode, string>>>({});
@@ -97,9 +92,14 @@ export default function HospitalityShowcasePage() {
     fetch("/api/demo/hospitality/downloads", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
-        if (active && data?.ok && typeof data.total === "number") {
-          setDemoDownloadCount(data.total);
-        }
+        if (!active || !data?.ok) return;
+        const launches =
+          typeof data.sessions === "number"
+            ? data.sessions
+            : typeof data.total === "number"
+              ? data.total
+              : 0;
+        setDemoLaunchCount(launches);
       })
       .catch(() => {});
     return () => {
@@ -114,43 +114,6 @@ export default function HospitalityShowcasePage() {
 
     return () => window.clearInterval(interval);
   }, []);
-
-  async function handleDownloadDemoKit(plan: PlanCode = "STARTER") {
-    setDownloadingDemo(true);
-    setPaymentError(null);
-    try {
-      const res = await fetch("/api/demo/hospitality/downloads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planCode: plan,
-          asset: DEMO_DOWNLOAD_FILE,
-          contactEmail: demoEmail.trim() || billingEmail.trim() || undefined,
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok && typeof data.total === "number") {
-        setDemoDownloadCount(data.total);
-      } else {
-        setDemoDownloadCount((prev) => prev + 1);
-      }
-
-      const link = document.createElement("a");
-      link.href = DEMO_DOWNLOAD_URL;
-      link.download = DEMO_DOWNLOAD_FILE;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      setPaymentNotice(
-        `Downloaded ${DEMO_DOWNLOAD_FILE} for ${plan}. Launch the 7-day sandbox anytime or pay via link to bind your custom domain.`
-      );
-    } catch {
-      setPaymentError("Could not record demo download right now.");
-    } finally {
-      setDownloadingDemo(false);
-    }
-  }
 
   async function verifyPaymentReference(reference: string, planHint?: string) {
     const cleanRef = reference.trim();
@@ -428,16 +391,9 @@ export default function HospitalityShowcasePage() {
             >
               Launch 1-Week Demo
             </button>
-            <button
-              type="button"
-              disabled={downloadingDemo}
-              onClick={() => void handleDownloadDemoKit("STARTER")}
-              className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 disabled:opacity-60 transition cursor-pointer"
-            >
-              {downloadingDemo
-                ? "Preparing Kit..."
-                : `Download Demo (${demoDownloadCount.toLocaleString()})`}
-            </button>
+            <div className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold">
+              Total 1-Week Demos ({demoLaunchCount.toLocaleString()})
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-200/80 text-left">
@@ -459,10 +415,10 @@ export default function HospitalityShowcasePage() {
             </div>
             <div>
               <p className="text-xl sm:text-2xl font-extrabold text-[#2563EB]">
-                {demoDownloadCount.toLocaleString()}
+                {demoLaunchCount.toLocaleString()}
               </p>
               <p className="text-xs text-slate-500 font-medium">
-                Demo downloads
+                1-week demo clients
               </p>
             </div>
             <div>
@@ -509,8 +465,8 @@ export default function HospitalityShowcasePage() {
               Try a seeded 1-week demo or unlock with payment
             </h2>
             <p className="text-sm text-slate-300">
-              {demoDownloadCount.toLocaleString()} demo launches &amp; downloads
-              recorded. Pay via the upgrade link to bind a custom domain.
+              {demoLaunchCount.toLocaleString()} total 1-week demo clients
+              launched. Pay via the upgrade link to bind a custom domain.
             </p>
           </div>
 
@@ -751,14 +707,9 @@ export default function HospitalityShowcasePage() {
                       >
                         1-Week Demo
                       </button>
-                      <button
-                        type="button"
-                        disabled={downloadingDemo}
-                        onClick={() => void handleDownloadDemoKit(tier.code)}
-                        className="py-2.5 px-3 rounded-full text-center text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition cursor-pointer"
-                      >
-                        Download ({demoDownloadCount})
-                      </button>
+                      <div className="py-2.5 px-3 rounded-full text-center text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700">
+                        Demos ({demoLaunchCount})
+                      </div>
                     </div>
 
                     {isUnlocked && verifiedRef ? (
@@ -884,8 +835,8 @@ export default function HospitalityShowcasePage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
-                  7-Day Seeded Sandbox &bull; {demoDownloadCount.toLocaleString()}{" "}
-                  Downloads
+                  7-Day Seeded Sandbox &bull; {demoLaunchCount.toLocaleString()}{" "}
+                  Demo Clients
                 </p>
                 <h3 className="text-xl font-extrabold text-[#0A1628] mt-1">
                   Launch 1-Week Hospitality Demo
@@ -954,14 +905,9 @@ export default function HospitalityShowcasePage() {
                     ? "Launching Demo..."
                     : "Auto-Launch 1-Week Demo"}
                 </button>
-                <button
-                  type="button"
-                  disabled={downloadingDemo}
-                  onClick={() => void handleDownloadDemoKit(demoPlan)}
-                  className="py-3.5 px-5 rounded-full border border-slate-300 bg-white text-[#0A1628] text-sm font-bold hover:bg-slate-50 disabled:opacity-60 transition cursor-pointer"
-                >
-                  Download Kit
-                </button>
+                <div className="py-3.5 px-5 rounded-full border border-slate-300 bg-slate-50 text-[#0A1628] text-sm font-bold text-center">
+                  Total Demos: {demoLaunchCount.toLocaleString()}
+                </div>
               </div>
             </form>
           </div>
@@ -972,8 +918,8 @@ export default function HospitalityShowcasePage() {
       <section className="pb-20 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-5xl mx-auto bg-slate-50 border border-slate-200 rounded-3xl p-8 sm:p-12 md:p-14 text-center space-y-7 shadow-2xs">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
-            Partner With CTIS ({currency}) &bull; {demoDownloadCount.toLocaleString()}{" "}
-            Demo Downloads
+            Partner With CTIS ({currency}) &bull; {demoLaunchCount.toLocaleString()}{" "}
+            Demo Clients
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
@@ -981,8 +927,8 @@ export default function HospitalityShowcasePage() {
           </h2>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Start a 1-week seeded demo, download the starter kit, or sign in to
-            check your active subscription and multi-property rollout.
+            Start a 1-week seeded demo or sign in to check your active
+            subscription and multi-property rollout.
           </p>
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
@@ -994,14 +940,9 @@ export default function HospitalityShowcasePage() {
               Launch 1-Week Demo
             </button>
 
-            <button
-              type="button"
-              disabled={downloadingDemo}
-              onClick={() => void handleDownloadDemoKit("STARTER")}
-              className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 disabled:opacity-60 transition text-center cursor-pointer"
-            >
-              Download Demo ({demoDownloadCount.toLocaleString()})
-            </button>
+            <div className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs text-center">
+              Total 1-Week Demos ({demoLaunchCount.toLocaleString()})
+            </div>
 
             <Link
               href="/client/hospitality"
