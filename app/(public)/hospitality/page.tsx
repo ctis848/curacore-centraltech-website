@@ -25,6 +25,10 @@ const PLAN_AMOUNTS_NGN: Record<PlanCode, number> = {
   ENTERPRISE: 0,
 };
 
+const DEMO_DOWNLOAD_FILE =
+  "CentralCore_Hospitality_Standalone_Deployment_Guide.docx";
+const DEMO_DOWNLOAD_URL = `/downloads/${DEMO_DOWNLOAD_FILE}`;
+
 function detectLocalCurrency(): CurrencyCode {
   if (typeof window === "undefined") return "NGN";
   try {
@@ -120,7 +124,7 @@ export default function HospitalityShowcasePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           planCode: plan,
-          asset: "centralcore-hospitality-7day-demo",
+          asset: DEMO_DOWNLOAD_FILE,
           contactEmail: demoEmail.trim() || billingEmail.trim() || undefined,
         }),
       });
@@ -131,28 +135,15 @@ export default function HospitalityShowcasePage() {
         setDemoDownloadCount((prev) => prev + 1);
       }
 
-      const bundle = {
-        product: "CentralCore Hospitality 1-Week Seeded Demo",
-        planPreset: plan,
-        trialDays: 7,
-        demoUrl: `${window.location.origin}/demo/hospitality?plan=${plan}`,
-        upgradeUrl: `${window.location.origin}/hospitality?plan=${plan}#plans`,
-        generatedAt: new Date().toISOString(),
-      };
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url;
-      link.download = `centralcore-hospitality-demo-${plan.toLowerCase()}.json`;
+      link.href = DEMO_DOWNLOAD_URL;
+      link.download = DEMO_DOWNLOAD_FILE;
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
 
       setPaymentNotice(
-        `Demo kit downloaded for ${plan}. Launch the 7-day sandbox anytime or pay via link to bind your custom domain.`
+        `Downloaded ${DEMO_DOWNLOAD_FILE} for ${plan}. Launch the 7-day sandbox anytime or pay via link to bind your custom domain.`
       );
     } catch {
       setPaymentError("Could not record demo download right now.");
