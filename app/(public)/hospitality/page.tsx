@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import ProtectedCanvasGraphic from "@/components/ProtectedCanvasGraphic";
 
 type CurrencyCode = "NGN" | "USD";
+type PlanCode = "STARTER" | "GROWTH" | "ENTERPRISE";
 
 const HERO_IMAGES = [
   {
@@ -17,6 +18,12 @@ const HERO_IMAGES = [
   },
 ] as const;
 
+const PLAN_AMOUNTS_NGN: Record<PlanCode, number> = {
+  STARTER: 185000,
+  GROWTH: 420000,
+  ENTERPRISE: 0,
+};
+
 function detectLocalCurrency(): CurrencyCode {
   if (typeof window === "undefined") return "NGN";
   try {
@@ -25,8 +32,7 @@ function detectLocalCurrency(): CurrencyCode {
     if (
       timeZone.toLowerCase().includes("lagos") ||
       timeZone.toLowerCase().includes("africa/") ||
-      locale.endsWith("-ng") ||
-      !locale.endsWith("-us")
+      locale.endsWith("-ng")
     ) {
       return "NGN";
     }
@@ -37,7 +43,7 @@ function detectLocalCurrency(): CurrencyCode {
 }
 
 interface PlanTier {
-  code: "STARTER" | "GROWTH" | "ENTERPRISE";
+  code: PlanCode;
   name: string;
   tagline: string;
   ngnPrice: string;
@@ -52,6 +58,19 @@ export default function HospitalityShowcasePage() {
   const [activeFilter, setActiveFilter] = useState<string>("All");
   const [heroIndex, setHeroIndex] = useState<number>(0);
 
+  // Payment-first gate state
+  const [paidRefs, setPaidRefs] = useState<Partial<Record<PlanCode, string>>>({});
+  const [checkoutPlan, setCheckoutPlan] = useState<PlanTier | null>(null);
+  const [billingEmail, setBillingEmail] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [paying, setPaying] = useState(false);
+
+  const [verifyRefInput, setVerifyRefInput] = useState("");
+  const [verifyingRef, setVerifyingRef] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+
   useEffect(() => {
     setCurrency(detectLocalCurrency());
   }, []);
@@ -63,6 +82,107 @@ export default function HospitalityShowcasePage() {
 
     return () => window.clearInterval(interval);
   }, []);
+
+  async function verifyPaymentReference(reference: string, planHint?: string) {
+    const cleanRef = reference.trim();
+    if (!cleanRef) {
+      setPaymentError("Enter a Paystack payment reference to verify.");
+      return;
+    }
+
+    setVerifyingRef(true);
+    setPaymentError(null);
+    setPaymentNotice(null);
+
+    try {
+      const res = await fetch(
+        `/api/payments/status?reference=${encodeURIComponent(cleanRef)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+
+      if (res.ok && data.paid) {
+        const rawPlan = String(data.plan || planHint || "STARTER").toUpperCase();
+        const resolvedPlan: PlanCode =
+          rawPlan === "GROWTH" || rawPlan === "ENTERPRISE"
+            ? rawPlan
+            : "STARTER";
+
+        setPaidRefs((prev) => ({ ...prev, [resolvedPlan]: cleanRef }));
+        setPaymentNotice(
+          `Payment verified (${cleanRef}). Login & Redeem is now unlocked for ${resolvedPlan}.`
+        );
+      } else {
+        setPaymentError(
+          "Payment has not been received yet. Complete payment first before accessing Login & Redeem."
+        );
+      }
+    } catch {
+      setPaymentError("Could not verify payment status right now.");
+    } finally {
+      setVerifyingRef(false);
+    }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("reference") || params.get("trxref");
+    const plan = params.get("plan") || undefined;
+    if (ref) {
+      setVerifyRefInput(ref);
+      void verifyPaymentReference(ref, plan);
+    }
+  }, []);
+
+  function openCheckoutModal(tier: PlanTier) {
+    if (tier.code === "ENTERPRISE") {
+      window.location.href = "/contact?plan=ENTERPRISE&vertical=hospitality";
+      return;
+    }
+    setPaymentError(null);
+    setPaymentNotice(null);
+    setCheckoutPlan(tier);
+    setQuantity(1);
+  }
+
+  async function handleCheckoutSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!checkoutPlan) return;
+
+    const unitAmount = PLAN_AMOUNTS_NGN[checkoutPlan.code];
+    const safeQty = Math.max(1, Number(quantity) || 1);
+    const totalAmount = unitAmount * safeQty;
+
+    setPaying(true);
+    setPaymentError(null);
+
+    try {
+      const res = await fetch("/api/payments/create-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: billingEmail.trim(),
+          companyName: companyName.trim(),
+          plan: checkoutPlan.code,
+          quantity: safeQty,
+          amount: totalAmount,
+          type: "NEW_LICENSE_PURCHASE",
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success || !data.authorization_url) {
+        setPaymentError(data.error || "Unable to initialize Paystack checkout.");
+        return;
+      }
+
+      window.location.href = data.authorization_url;
+    } catch {
+      setPaymentError("Network error while initializing payment.");
+    } finally {
+      setPaying(false);
+    }
+  }
 
   const services = [
     {
@@ -203,12 +323,12 @@ export default function HospitalityShowcasePage() {
           </p>
 
           <div className="flex flex-wrap gap-3.5 pt-1">
-            <Link
-              href="/auth/client/login?vertical=hospitality&mode=activate"
+            <a
+              href="#plans"
               className="bg-[#0A1628] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-800 transition shadow-xs"
             >
-              Activate License &amp; Login
-            </Link>
+              Pay &amp; Unlock Activation
+            </a>
             <Link
               href="/client/hospitality"
               className="bg-[#2563EB] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-blue-700 transition shadow-xs"
@@ -273,49 +393,49 @@ export default function HospitalityShowcasePage() {
         </div>
       </section>
 
-      {/* 3-STEP LOGIN & ACTIVATION STRIP */}
+      {/* 3-STEP PAYMENT-FIRST ACTIVATION STRIP */}
       <section className="px-4 sm:px-6 lg:px-8 pb-16">
         <div className="max-w-7xl mx-auto bg-[#0A1628] text-white rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-300">
-              Self-Service Onboarding
+              Payment-First Onboarding
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold">
-              From license key to live property in three steps
+              Payment is verified before Login &amp; Redeem unlocks
             </h2>
             <p className="text-sm text-slate-300">
-              Already provisioned? Sign in directly to check quotas, branches,
-              and renewal dates.
+              Already paid? Verify your Paystack reference below to unlock your
+              tier&apos;s Login &amp; Redeem button.
             </p>
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
               <span className="text-xs font-extrabold text-blue-300">
-                01 · CLAIM
+                01 · PAY FIRST
               </span>
-              <p className="font-bold text-sm">Enter License Code</p>
+              <p className="font-bold text-sm">Complete Checkout</p>
               <p className="text-xs text-slate-300">
-                Redeem your admin-issued key and create your owner login.
+                Choose a tier below and pay via Paystack to receive a verified
+                reference.
               </p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
               <span className="text-xs font-extrabold text-blue-300">
-                02 · SYNC
+                02 · VERIFY
               </span>
-              <p className="font-bold text-sm">Tenant &amp; Quotas Active</p>
+              <p className="font-bold text-sm">Confirm Payment Status</p>
               <p className="text-xs text-slate-300">
-                Rooms, staff caps, branches, and audit trails provision
-                atomically.
+                Unpaid references stay locked and cannot open Login &amp; Redeem.
               </p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
               <span className="text-xs font-extrabold text-blue-300">
-                03 · OPERATE
+                03 · REDEEM
               </span>
-              <p className="font-bold text-sm">Manage in Client Portal</p>
+              <p className="font-bold text-sm">Login &amp; Activate Key</p>
               <p className="text-xs text-slate-300">
-                Monitor renewals or stack extension keys anytime.
+                Claim your license and manage renewals in the client portal.
               </p>
             </div>
           </div>
@@ -379,28 +499,28 @@ export default function HospitalityShowcasePage() {
                   </p>
                 </div>
 
-                <Link
-                  href="/auth/client/login?vertical=hospitality&mode=activate"
+                <a
+                  href="#plans"
                   className="text-xs font-bold text-[#2563EB] hover:underline inline-flex items-center gap-1"
                 >
-                  Activate with license key &rarr;
-                </Link>
+                  Pay &amp; activate with license key &rarr;
+                </a>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* PLANS & PORTAL CONVERSION */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-7xl mx-auto space-y-12">
+      {/* PLANS & PAYMENT-FIRST GATE */}
+      <section id="plans" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-7xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div className="space-y-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                 Subscription Tiers
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0A1628]">
-                Built to Scale With Your Keys
+                Pay First to Unlock Login &amp; Redeem
               </h2>
             </div>
 
@@ -422,59 +542,219 @@ export default function HospitalityShowcasePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-            {plans.map((tier) => (
-              <div
-                key={tier.code}
-                className={`rounded-3xl p-7 border flex flex-col justify-between gap-6 ${
-                  tier.featured
-                    ? "bg-slate-50 border-[#2563EB] ring-1 ring-[#2563EB]/20"
-                    : "bg-white border-slate-200"
-                }`}
+          {/* Verify existing payment reference */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+            <div className="text-xs sm:text-sm text-slate-700">
+              <span className="font-bold text-[#0A1628]">
+                Already completed payment?
+              </span>{" "}
+              Verify your Paystack reference to unlock Login &amp; Redeem.
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <input
+                type="text"
+                value={verifyRefInput}
+                onChange={(e) => setVerifyRefInput(e.target.value)}
+                placeholder="CC-1735..."
+                className="px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              />
+              <button
+                type="button"
+                disabled={verifyingRef}
+                onClick={() => void verifyPaymentReference(verifyRefInput)}
+                className="px-4 py-2 rounded-xl bg-[#0A1628] text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
               >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
-                      {tier.code}
-                    </span>
-                    {tier.featured && (
-                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#2563EB] text-white">
-                        Most Popular
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="text-2xl font-extrabold text-[#0A1628]">
-                    {tier.name}
-                  </h3>
-                  <p className="text-3xl font-extrabold text-[#0A1628]">
-                    {currency === "NGN" ? tier.ngnPrice : tier.usdPrice}
-                  </p>
-                  <p className="text-sm text-slate-600">{tier.tagline}</p>
-                  <p className="text-xs font-semibold text-slate-700 bg-slate-100 rounded-xl px-3 py-2">
-                    {tier.limits}
-                  </p>
-                  <ul className="space-y-2 text-sm text-slate-600">
-                    {tier.highlights.map((item) => (
-                      <li key={item}>&bull; {item}</li>
-                    ))}
-                  </ul>
-                </div>
+                {verifyingRef ? "Verifying..." : "Verify Payment"}
+              </button>
+            </div>
+          </div>
 
-                <Link
-                  href={`/auth/client/login?vertical=hospitality&mode=activate&plan=${tier.code}`}
-                  className={`w-full py-3.5 px-5 rounded-full text-center text-sm font-bold transition ${
+          {paymentNotice && (
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
+              {paymentNotice}
+            </div>
+          )}
+
+          {paymentError && (
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+              {paymentError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+            {plans.map((tier) => {
+              const verifiedRef = paidRefs[tier.code];
+              const isUnlocked = Boolean(verifiedRef);
+
+              return (
+                <div
+                  key={tier.code}
+                  className={`rounded-3xl p-7 border flex flex-col justify-between gap-6 ${
                     tier.featured
-                      ? "bg-[#2563EB] text-white hover:bg-blue-700"
-                      : "bg-[#0A1628] text-white hover:bg-slate-800"
+                      ? "bg-slate-50 border-[#2563EB] ring-1 ring-[#2563EB]/20"
+                      : "bg-white border-slate-200"
                   }`}
                 >
-                  Login &amp; Redeem {tier.code} Key
-                </Link>
-              </div>
-            ))}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                        {tier.code}
+                      </span>
+                      {tier.featured && (
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#2563EB] text-white">
+                          Most Popular
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-2xl font-extrabold text-[#0A1628]">
+                      {tier.name}
+                    </h3>
+                    <p className="text-3xl font-extrabold text-[#0A1628]">
+                      {currency === "NGN" ? tier.ngnPrice : tier.usdPrice}
+                    </p>
+                    <p className="text-sm text-slate-600">{tier.tagline}</p>
+                    <p className="text-xs font-semibold text-slate-700 bg-slate-100 rounded-xl px-3 py-2">
+                      {tier.limits}
+                    </p>
+                    <ul className="space-y-2 text-sm text-slate-600">
+                      {tier.highlights.map((item) => (
+                        <li key={item}>&bull; {item}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openCheckoutModal(tier)}
+                      className={`w-full py-3.5 px-5 rounded-full text-center text-sm font-bold transition cursor-pointer ${
+                        tier.featured
+                          ? "bg-[#2563EB] text-white hover:bg-blue-700"
+                          : "bg-[#0A1628] text-white hover:bg-slate-800"
+                      }`}
+                    >
+                      {tier.code === "ENTERPRISE"
+                        ? "Contact Sales to Pay"
+                        : isUnlocked
+                          ? `Paid · ${verifiedRef}`
+                          : `Pay First (${currency === "NGN" ? tier.ngnPrice : tier.usdPrice})`}
+                    </button>
+
+                    {isUnlocked && verifiedRef ? (
+                      <Link
+                        href={`/auth/client/login?vertical=hospitality&mode=activate&plan=${tier.code}&ref=${encodeURIComponent(verifiedRef)}`}
+                        className="block w-full py-3 px-5 rounded-full text-center text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                      >
+                        Login &amp; Redeem {tier.code} Key
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        className="w-full py-3 px-5 rounded-full text-center text-sm font-bold bg-slate-200 text-slate-500 cursor-not-allowed"
+                      >
+                        Locked — Pay First to Login &amp; Redeem
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
+
+      {/* CHECKOUT MODAL */}
+      {checkoutPlan && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 sm:p-7 space-y-5 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                  Step 1 · Payment Required
+                </p>
+                <h3 className="text-xl font-extrabold text-[#0A1628] mt-1">
+                  Pay for {checkoutPlan.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutPlan(null)}
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleCheckoutSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Billing Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={billingEmail}
+                  onChange={(e) => setBillingEmail(e.target.value)}
+                  placeholder="billing@hotel.com"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Company / Property Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Grand Lagoon Hotels"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  License Quantity
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={quantity}
+                  onChange={(e) =>
+                    setQuantity(Math.max(1, Number(e.target.value) || 1))
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                />
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between text-sm">
+                <span className="font-semibold text-slate-600">
+                  Total (NGN Paystack)
+                </span>
+                <span className="font-extrabold text-[#0A1628]">
+                  ₦
+                  {(
+                    PLAN_AMOUNTS_NGN[checkoutPlan.code] * quantity
+                  ).toLocaleString()}
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                disabled={paying}
+                className="w-full py-3.5 px-5 rounded-full bg-[#2563EB] text-white text-sm font-bold hover:bg-blue-700 disabled:opacity-60 transition cursor-pointer"
+              >
+                {paying ? "Redirecting to Paystack..." : "Continue to Paystack"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* FINAL CTA */}
       <section className="pb-20 px-4 sm:px-6 lg:px-8 bg-white">
@@ -494,7 +774,7 @@ export default function HospitalityShowcasePage() {
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
             <Link
-              href="/auth/client/login?vertical=hospitality"
+              href="/client/hospitality"
               className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
             >
               Client Portal Login
