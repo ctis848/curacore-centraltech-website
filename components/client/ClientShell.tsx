@@ -6,12 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 const navItems = [
-  { href: "/client/dashboard", label: "Dashboard" },
-  { href: "/client/licenses", label: "Licenses" },
-  { href: "/client/licenses/renew", label: "Renew Licenses" },
-  { href: "/client/licenses/request", label: "Request License Key" },
-  { href: "/client/licenses/transfer", label: "Transfer License" },
-  { href: "/client/invoices", label: "Invoices" },
+  { href: "/client", label: "Dashboard" },
+  { href: "/client/active-licenses", label: "Licenses" },
+  { href: "/client/renew-annual", label: "Renew Licenses" },
+  { href: "/client/license-request", label: "Request License Key" },
+  { href: "/client/transfer-license", label: "Transfer License" },
+  { href: "/client/invoice-history", label: "Invoices" },
   { href: "/client/support", label: "Support" },
 ];
 

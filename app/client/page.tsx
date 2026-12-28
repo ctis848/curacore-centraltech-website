@@ -3,6 +3,18 @@
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
+function resolveRenewalDate(rawDate: string | null | undefined): Date | null {
+  if (!rawDate) return null;
+  const renewal = new Date(rawDate);
+  if (Number.isNaN(renewal.getTime())) return null;
+
+  const today = new Date();
+  if (renewal < today) {
+    renewal.setFullYear(renewal.getFullYear() + 1);
+  }
+  return renewal;
+}
+
 export default function ClientDashboardPage() {
   const supabase = supabaseBrowser();
 
@@ -31,9 +43,9 @@ export default function ClientDashboardPage() {
         .eq("user_id", userId)
         .single();
 
-      if (!membership) return;
+      if (!membership?.company_id) return;
 
-      // Get company details
+      // Get company details (includes renewal_date)
       const { data: companyData } = await supabase
         .from("companies")
         .select("*")
@@ -51,14 +63,19 @@ export default function ClientDashboardPage() {
         .order("annualFeePaidUntil", { ascending: false })
         .limit(1);
 
+      let rawRenewalDate: string | null = companyData?.renewal_date ?? null;
+
       if (renewalData && renewalData.length > 0) {
         const license = renewalData[0];
-
-        // Set renewal count
         setRenewalCount(license.renewalCount ?? 0);
+        if (license.annualFeePaidUntil) {
+          rawRenewalDate = license.annualFeePaidUntil;
+        }
+      }
 
-        // Set next renewal date
-        const nextDate = new Date(license.annualFeePaidUntil);
+      // Resolve using the same auto-forward logic as Renew Annual Payment
+      const nextDate = resolveRenewalDate(rawRenewalDate);
+      if (nextDate) {
         setNextRenewal(nextDate);
 
         const today = new Date();
@@ -123,8 +140,9 @@ export default function ClientDashboardPage() {
           />
 
           <DashboardCard
-            title="Renewal Date"
+            title="Next Renewal Date"
             value={nextRenewal ? nextRenewal.toLocaleDateString() : "—"}
+            highlight
           />
 
           <DashboardCard
@@ -170,13 +188,25 @@ export default function ClientDashboardPage() {
   );
 }
 
-function DashboardCard({ title, value }: any) {
+function DashboardCard({
+  title,
+  value,
+  highlight = false,
+}: {
+  title: string;
+  value: any;
+  highlight?: boolean;
+}) {
   return (
     <div className="bg-white rounded-2xl shadow-2xs border border-slate-200 p-6 hover:border-slate-300 transition">
       <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider m-0">
         {title}
       </h2>
-      <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0A1628] break-words m-0">
+      <p
+        className={`mt-3 text-2xl sm:text-3xl font-extrabold break-words m-0 ${
+          highlight ? "text-[#2563EB]" : "text-[#0A1628]"
+        }`}
+      >
         {value}
       </p>
     </div>
