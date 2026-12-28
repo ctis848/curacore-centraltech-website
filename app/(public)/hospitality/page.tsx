@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ProtectedCanvasGraphic from "@/components/ProtectedCanvasGraphic";
 
 type CurrencyCode = "NGN" | "USD";
@@ -54,9 +55,14 @@ interface PlanTier {
 }
 
 export default function HospitalityShowcasePage() {
+  const router = useRouter();
   const [currency, setCurrency] = useState<CurrencyCode>("NGN");
   const [activeFilter, setActiveFilter] = useState<string>("All");
   const [heroIndex, setHeroIndex] = useState<number>(0);
+
+  // Demo download count state
+  const [demoDownloadCount, setDemoDownloadCount] = useState<number>(0);
+  const [downloadingDemo, setDownloadingDemo] = useState<boolean>(false);
 
   // Payment-first gate state
   const [paidRefs, setPaidRefs] = useState<Partial<Record<PlanCode, string>>>({});
@@ -65,6 +71,13 @@ export default function HospitalityShowcasePage() {
   const [companyName, setCompanyName] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [paying, setPaying] = useState(false);
+
+  // 1-week seeded demo launcher modal state
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [demoPropertyName, setDemoPropertyName] = useState("");
+  const [demoEmail, setDemoEmail] = useState("");
+  const [demoPlan, setDemoPlan] = useState<PlanCode>("STARTER");
+  const [launchingDemo, setLaunchingDemo] = useState(false);
 
   const [verifyRefInput, setVerifyRefInput] = useState("");
   const [verifyingRef, setVerifyingRef] = useState(false);
@@ -76,12 +89,77 @@ export default function HospitalityShowcasePage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/demo/hospitality/downloads", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (active && data?.ok && typeof data.total === "number") {
+          setDemoDownloadCount(data.total);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const interval = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % HERO_IMAGES.length);
     }, 5000);
 
     return () => window.clearInterval(interval);
   }, []);
+
+  async function handleDownloadDemoKit(plan: PlanCode = "STARTER") {
+    setDownloadingDemo(true);
+    setPaymentError(null);
+    try {
+      const res = await fetch("/api/demo/hospitality/downloads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planCode: plan,
+          asset: "centralcore-hospitality-7day-demo",
+          contactEmail: demoEmail.trim() || billingEmail.trim() || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok && typeof data.total === "number") {
+        setDemoDownloadCount(data.total);
+      } else {
+        setDemoDownloadCount((prev) => prev + 1);
+      }
+
+      const bundle = {
+        product: "CentralCore Hospitality 1-Week Seeded Demo",
+        planPreset: plan,
+        trialDays: 7,
+        demoUrl: `${window.location.origin}/demo/hospitality?plan=${plan}`,
+        upgradeUrl: `${window.location.origin}/hospitality?plan=${plan}#plans`,
+        generatedAt: new Date().toISOString(),
+      };
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `centralcore-hospitality-demo-${plan.toLowerCase()}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      setPaymentNotice(
+        `Demo kit downloaded for ${plan}. Launch the 7-day sandbox anytime or pay via link to bind your custom domain.`
+      );
+    } catch {
+      setPaymentError("Could not record demo download right now.");
+    } finally {
+      setDownloadingDemo(false);
+    }
+  }
 
   async function verifyPaymentReference(reference: string, planHint?: string) {
     const cleanRef = reference.trim();
@@ -182,6 +260,29 @@ export default function HospitalityShowcasePage() {
     } finally {
       setPaying(false);
     }
+  }
+
+  function openDemoModal(plan: PlanCode = "STARTER") {
+    setPaymentError(null);
+    setPaymentNotice(null);
+    setDemoPlan(plan);
+    setDemoModalOpen(true);
+  }
+
+  function handleDemoLaunchSubmit(e: FormEvent) {
+    e.preventDefault();
+    const cleanProperty = demoPropertyName.trim();
+    const cleanEmail = demoEmail.trim();
+    if (!cleanProperty || !cleanEmail) return;
+
+    setLaunchingDemo(true);
+    const query = new URLSearchParams({
+      autolaunch: "1",
+      property: cleanProperty,
+      email: cleanEmail,
+      plan: demoPlan,
+    });
+    router.push(`/demo/hospitality?${query.toString()}`);
   }
 
   const services = [
@@ -329,21 +430,26 @@ export default function HospitalityShowcasePage() {
             >
               Pay &amp; Unlock Activation
             </a>
-            <Link
-              href="/client/hospitality"
-              className="bg-[#2563EB] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-blue-700 transition shadow-xs"
+            <button
+              type="button"
+              onClick={() => openDemoModal("STARTER")}
+              className="bg-[#2563EB] text-white px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-blue-700 transition shadow-xs cursor-pointer"
             >
-              Open Client Portal
-            </Link>
-            <Link
-              href={`/pricing?currency=${currency}#checkout`}
-              className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 transition"
+              Launch 1-Week Demo
+            </button>
+            <button
+              type="button"
+              disabled={downloadingDemo}
+              onClick={() => void handleDownloadDemoKit("STARTER")}
+              className="border border-slate-300 bg-white text-[#0A1628] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-50 disabled:opacity-60 transition cursor-pointer"
             >
-              Compare Plans
-            </Link>
+              {downloadingDemo
+                ? "Preparing Kit..."
+                : `Download Demo (${demoDownloadCount.toLocaleString()})`}
+            </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 text-left">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-200/80 text-left">
             <div>
               <p className="text-xl sm:text-2xl font-extrabold text-[#0A1628]">
                 99.9%
@@ -354,10 +460,18 @@ export default function HospitalityShowcasePage() {
             </div>
             <div>
               <p className="text-xl sm:text-2xl font-extrabold text-[#0A1628]">
-                &lt; 5 min
+                7 Days
               </p>
               <p className="text-xs text-slate-500 font-medium">
-                Key-to-portal launch
+                Seeded trial sandbox
+              </p>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-extrabold text-[#2563EB]">
+                {demoDownloadCount.toLocaleString()}
+              </p>
+              <p className="text-xs text-slate-500 font-medium">
+                Demo downloads
               </p>
             </div>
             <div>
@@ -398,44 +512,43 @@ export default function HospitalityShowcasePage() {
         <div className="max-w-7xl mx-auto bg-[#0A1628] text-white rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-300">
-              Payment-First Onboarding
+              Payment-First &amp; 1-Week Demo
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold">
-              Payment is verified before Login &amp; Redeem unlocks
+              Try a seeded 1-week demo or unlock with payment
             </h2>
             <p className="text-sm text-slate-300">
-              Already paid? Verify your Paystack reference below to unlock your
-              tier&apos;s Login &amp; Redeem button.
+              {demoDownloadCount.toLocaleString()} demo launches &amp; downloads
+              recorded. Pay via the upgrade link to bind a custom domain.
             </p>
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
               <span className="text-xs font-extrabold text-blue-300">
-                01 · PAY FIRST
+                01 · DEMO OR PAY
               </span>
-              <p className="font-bold text-sm">Complete Checkout</p>
+              <p className="font-bold text-sm">Launch 7-Day Trial</p>
               <p className="text-xs text-slate-300">
-                Choose a tier below and pay via Paystack to receive a verified
-                reference.
+                Enter your hotel name and email to auto-seed rooms and folios.
               </p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
               <span className="text-xs font-extrabold text-blue-300">
-                02 · VERIFY
+                02 · UPGRADE LINK
               </span>
-              <p className="font-bold text-sm">Confirm Payment Status</p>
+              <p className="font-bold text-sm">Pay via Paystack</p>
               <p className="text-xs text-slate-300">
-                Unpaid references stay locked and cannot open Login &amp; Redeem.
+                Click the payment link inside your demo before or after 7 days.
               </p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-1.5">
               <span className="text-xs font-extrabold text-blue-300">
-                03 · REDEEM
+                03 · CUSTOM DOMAIN
               </span>
-              <p className="font-bold text-sm">Login &amp; Activate Key</p>
+              <p className="font-bold text-sm">Activate Live Portal</p>
               <p className="text-xs text-slate-300">
-                Claim your license and manage renewals in the client portal.
+                Bind your own domain once payment is verified.
               </p>
             </div>
           </div>
@@ -542,7 +655,6 @@ export default function HospitalityShowcasePage() {
             </div>
           </div>
 
-          {/* Verify existing payment reference */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
             <div className="text-xs sm:text-sm text-slate-700">
               <span className="font-bold text-[#0A1628]">
@@ -639,6 +751,24 @@ export default function HospitalityShowcasePage() {
                           ? `Paid · ${verifiedRef}`
                           : `Pay First (${currency === "NGN" ? tier.ngnPrice : tier.usdPrice})`}
                     </button>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openDemoModal(tier.code)}
+                        className="py-2.5 px-3 rounded-full text-center text-xs font-bold border border-blue-200 bg-blue-50 text-[#2563EB] hover:bg-blue-100 transition cursor-pointer"
+                      >
+                        1-Week Demo
+                      </button>
+                      <button
+                        type="button"
+                        disabled={downloadingDemo}
+                        onClick={() => void handleDownloadDemoKit(tier.code)}
+                        className="py-2.5 px-3 rounded-full text-center text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition cursor-pointer"
+                      >
+                        Download ({demoDownloadCount})
+                      </button>
+                    </div>
 
                     {isUnlocked && verifiedRef ? (
                       <Link
@@ -756,11 +886,103 @@ export default function HospitalityShowcasePage() {
         </div>
       )}
 
+      {/* 1-WEEK SEEDED DEMO MODAL */}
+      {demoModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 sm:p-7 space-y-5 shadow-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+                  7-Day Seeded Sandbox &bull; {demoDownloadCount.toLocaleString()}{" "}
+                  Downloads
+                </p>
+                <h3 className="text-xl font-extrabold text-[#0A1628] mt-1">
+                  Launch 1-Week Hospitality Demo
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDemoModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleDemoLaunchSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Hotel / Property Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={demoPropertyName}
+                  onChange={(e) => setDemoPropertyName(e.target.value)}
+                  placeholder="Grand Lagoon Resort"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Manager Email (for Trial &amp; Upgrade Link)
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={demoEmail}
+                  onChange={(e) => setDemoEmail(e.target.value)}
+                  placeholder="manager@hotel.com"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Demo Tier Preset
+                </label>
+                <select
+                  value={demoPlan}
+                  onChange={(e) => setDemoPlan(e.target.value as PlanCode)}
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                >
+                  <option value="STARTER">STARTER (15 rooms · 10 staff)</option>
+                  <option value="GROWTH">GROWTH (60 rooms · 35 staff)</option>
+                  <option value="ENTERPRISE">ENTERPRISE (Unlimited)</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="submit"
+                  disabled={launchingDemo}
+                  className="flex-1 py-3.5 px-5 rounded-full bg-[#2563EB] text-white text-sm font-bold hover:bg-blue-700 disabled:opacity-60 transition cursor-pointer"
+                >
+                  {launchingDemo
+                    ? "Launching Demo..."
+                    : "Auto-Launch 1-Week Demo"}
+                </button>
+                <button
+                  type="button"
+                  disabled={downloadingDemo}
+                  onClick={() => void handleDownloadDemoKit(demoPlan)}
+                  className="py-3.5 px-5 rounded-full border border-slate-300 bg-white text-[#0A1628] text-sm font-bold hover:bg-slate-50 disabled:opacity-60 transition cursor-pointer"
+                >
+                  Download Kit
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* FINAL CTA */}
       <section className="pb-20 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-5xl mx-auto bg-slate-50 border border-slate-200 rounded-3xl p-8 sm:p-12 md:p-14 text-center space-y-7 shadow-2xs">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-bold uppercase tracking-wider">
-            Partner With CTIS ({currency})
+            Partner With CTIS ({currency}) &bull; {demoDownloadCount.toLocaleString()}{" "}
+            Demo Downloads
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0A1628]">
@@ -768,31 +990,34 @@ export default function HospitalityShowcasePage() {
           </h2>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Sign in to check your active subscription, redeem an extension key,
-            or talk to our deployment engineers about a multi-property rollout.
+            Start a 1-week seeded demo, download the starter kit, or sign in to
+            check your active subscription and multi-property rollout.
           </p>
 
           <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => openDemoModal("STARTER")}
+              className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center cursor-pointer"
+            >
+              Launch 1-Week Demo
+            </button>
+
+            <button
+              type="button"
+              disabled={downloadingDemo}
+              onClick={() => void handleDownloadDemoKit("STARTER")}
+              className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 disabled:opacity-60 transition text-center cursor-pointer"
+            >
+              Download Demo ({demoDownloadCount.toLocaleString()})
+            </button>
+
             <Link
               href="/client/hospitality"
-              className="bg-[#2563EB] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-blue-700 transition text-center"
+              className="border border-slate-300 bg-white text-[#0A1628] px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-100 transition text-center"
             >
               Client Portal Login
             </Link>
-
-            <Link
-              href="/contact"
-              className="bg-[#0A1628] text-white px-8 py-4 rounded-full text-sm sm:text-base font-semibold shadow-xs hover:bg-slate-800 transition text-center"
-            >
-              Book Hospitality Demo
-            </Link>
-
-            <a
-              href="mailto:support@ctistech.com?subject=Hospitality%20Quote%20Request&body=Hello%20CentralCore%20Team,%0D%0A%0D%0AI%20would%20like%20a%20quote%20for%20CentralCore%20Hospitality.%0D%0A%0D%0AThank%20you."
-              className="border border-slate-300 bg-white text-[#0A1628] px-8 py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-slate-100 transition text-center"
-            >
-              Request Quote
-            </a>
           </div>
         </div>
       </section>

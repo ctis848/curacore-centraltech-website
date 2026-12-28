@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { invalidateTenantContextCache } from "@/lib/tenant-context";
 
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
+const PAYSTACK_BASE = "https://api.paystack.co";
+
 async function resolveAuthenticatedUser(req: Request) {
   const authHeader = req.headers.get("authorization") || "";
   const token = authHeader.startsWith("Bearer ")
@@ -30,6 +33,38 @@ function slugifyTenantId(raw: string): string {
     .replace(/^-|-$/g, "");
 }
 
+async function verifyPaystackPayment(reference: string) {
+  if (!PAYSTACK_SECRET_KEY) {
+    return null;
+  }
+
+  const res = await fetch(
+    `${PAYSTACK_BASE}/transaction/verify/${encodeURIComponent(reference)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+    }
+  );
+
+  const json = await res.json().catch(() => null);
+  const tx = json?.data;
+  if (!res.ok || !json?.status || !tx) {
+    return null;
+  }
+
+  return {
+    paid: String(tx.status || "").toLowerCase() === "success",
+    email: String(tx.customer?.email || "").trim().toLowerCase(),
+    amount: Number(tx.amount || 0) / 100,
+    currency: String(tx.currency || "NGN").toUpperCase(),
+    metadata: (tx.metadata || {}) as Record<string, unknown>,
+    paidAt: tx.paid_at || new Date().toISOString(),
+  };
+}
+
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
   try {
@@ -41,11 +76,24 @@ export async function POST(req: Request) {
   const licenseCode = String(body.licenseCode ?? body.code ?? "")
     .trim()
     .toUpperCase();
+  const paymentReference = String(
+    body.paymentReference ?? body.reference ?? body.ref ?? ""
+  ).trim();
 
   if (!licenseCode) {
     return NextResponse.json(
       { error: "A valid license code is required." },
       { status: 400 }
+    );
+  }
+
+  if (!paymentReference) {
+    return NextResponse.json(
+      {
+        error:
+          "A verified Paystack payment reference is required before redeeming.",
+      },
+      { status: 402 }
     );
   }
 
@@ -64,7 +112,7 @@ export async function POST(req: Request) {
   const db = supabaseAdmin.schema("hospitality");
 
   try {
-    // 0. Pre-validate license before provisioning/claiming anything
+    // 0. Pre-validate license before checking payment or claiming anything
     const { data: license, error: fetchError } = await db
       .from("subscription_licenses")
       .select(
@@ -108,7 +156,73 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Resolve authenticated user, or provision a new account for first-time activation
+    // 1. Server-side payment verification (public.payments -> Paystack fallback)
+    let { data: payment } = await supabaseAdmin
+      .from("payments")
+      .select("id, reference, email, status, metadata, redeemed_at")
+      .eq("reference", paymentReference)
+      .maybeSingle();
+
+    let paymentPaid = String(payment?.status || "").toLowerCase() === "success";
+    let paymentEmail = String(payment?.email || "").trim().toLowerCase();
+    let paymentMeta = (payment?.metadata || {}) as Record<string, unknown>;
+
+    if (!paymentPaid) {
+      const tx = await verifyPaystackPayment(paymentReference);
+      if (tx?.paid) {
+        paymentPaid = true;
+        paymentEmail = tx.email || paymentEmail;
+        paymentMeta = tx.metadata || paymentMeta;
+
+        const { data: upserted } = await supabaseAdmin
+          .from("payments")
+          .upsert(
+            {
+              reference: paymentReference,
+              email: tx.email || null,
+              amount: tx.amount,
+              currency: tx.currency,
+              status: "success",
+              gateway: "paystack",
+              metadata: tx.metadata,
+              created_at: tx.paidAt,
+            },
+            { onConflict: "reference" }
+          )
+          .select("id, reference, email, status, metadata, redeemed_at")
+          .maybeSingle();
+
+        if (upserted) payment = upserted;
+      }
+    }
+
+    if (!paymentPaid || !payment) {
+      return NextResponse.json(
+        { error: "Payment has not been verified yet. Redemption is blocked." },
+        { status: 402 }
+      );
+    }
+
+    if (payment.redeemed_at) {
+      return NextResponse.json(
+        { error: "This payment reference has already been redeemed." },
+        { status: 409 }
+      );
+    }
+
+    const paidPlan = String(paymentMeta.plan || paymentMeta.plan_code || "")
+      .trim()
+      .toUpperCase();
+    if (paidPlan && paidPlan !== String(license.plan_code).toUpperCase()) {
+      return NextResponse.json(
+        {
+          error: `Payment is for ${paidPlan}, which does not match license plan ${license.plan_code}.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // 2. Resolve authenticated user, or provision a new account for first-time activation
     let user = await resolveAuthenticatedUser(req);
 
     if (!user) {
@@ -125,6 +239,13 @@ export async function POST(req: Request) {
               "Authentication required to redeem a license. Sign in first, or provide an email and 8+ character password.",
           },
           { status: 401 }
+        );
+      }
+
+      if (paymentEmail && ownerEmail !== paymentEmail) {
+        return NextResponse.json(
+          { error: "Owner email must match the paid Paystack receipt email." },
+          { status: 403 }
         );
       }
 
@@ -148,9 +269,18 @@ export async function POST(req: Request) {
       }
 
       user = created.user;
+    } else if (
+      paymentEmail &&
+      user.email &&
+      user.email.trim().toLowerCase() !== paymentEmail
+    ) {
+      return NextResponse.json(
+        { error: "Signed-in account email does not match the paid receipt." },
+        { status: 403 }
+      );
     }
 
-    // 2. Resolve target tenant_id (existing membership -> request -> generated default)
+    // 3. Resolve target tenant_id (existing membership -> request -> generated default)
     let tenantId = requestedTenantId || license.redeemed_by_tenant_id || "";
 
     if (!tenantId) {
@@ -168,9 +298,25 @@ export async function POST(req: Request) {
     const nowMs = Date.now();
     const renewalDays = Math.max(1, Number(license.renewal_days) || 30);
     const addedMs = renewalDays * 86_400_000;
-
-    // 3. Atomically claim the license so concurrent requests cannot double-redeem
     const redeemedAt = new Date(nowMs).toISOString();
+
+    // 4. Claim the payment reference once so concurrent requests cannot double-redeem
+    const { data: claimedPayment } = await supabaseAdmin
+      .from("payments")
+      .update({ redeemed_at: redeemedAt })
+      .eq("id", payment.id)
+      .is("redeemed_at", null)
+      .select("id")
+      .maybeSingle();
+
+    if (!claimedPayment) {
+      return NextResponse.json(
+        { error: "This payment reference was just redeemed." },
+        { status: 409 }
+      );
+    }
+
+    // 5. Atomically claim the license so concurrent requests cannot double-redeem
     const { data: claimedLicense, error: claimError } = await db
       .from("subscription_licenses")
       .update({
@@ -186,22 +332,27 @@ export async function POST(req: Request) {
       )
       .maybeSingle();
 
-    if (claimError) {
-      console.error("POST /api/license/redeem claim error:", claimError);
-      return NextResponse.json(
-        { error: "Failed to redeem license code." },
-        { status: 500 }
-      );
-    }
+    if (claimError || !claimedLicense) {
+      await supabaseAdmin
+        .from("payments")
+        .update({ redeemed_at: null })
+        .eq("id", payment.id);
 
-    if (!claimedLicense) {
+      if (claimError) {
+        console.error("POST /api/license/redeem claim error:", claimError);
+        return NextResponse.json(
+          { error: "Failed to redeem license code." },
+          { status: 500 }
+        );
+      }
+
       return NextResponse.json(
         { error: "License code was already redeemed." },
         { status: 409 }
       );
     }
 
-    // 4. Create or extend hospitality.tenant_subscriptions
+    // 6. Create or extend hospitality.tenant_subscriptions
     const { data: existingSub, error: subFetchError } = await db
       .from("tenant_subscriptions")
       .select(
@@ -285,7 +436,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // 5. Link user to tenant membership
+    // 7. Link user to tenant membership
     const { error: memberError } = await db.from("tenant_memberships").upsert(
       {
         tenant_id: tenantId,
@@ -299,7 +450,7 @@ export async function POST(req: Request) {
       console.error("POST /api/license/redeem membership error:", memberError);
     }
 
-    // 6. Sync app_metadata claims server-side for RLS / JWT checks
+    // 8. Sync app_metadata claims server-side for RLS / JWT checks
     const existingAppMeta =
       (user.app_metadata as Record<string, unknown> | undefined) ?? {};
     await supabaseAdmin.auth.admin.updateUserById(user.id, {
@@ -310,7 +461,7 @@ export async function POST(req: Request) {
       },
     });
 
-    // 7. Record immutable audit log entry
+    // 9. Record immutable audit log entry
     await db.from("audit_logs").insert({
       actor_user_id: user.id,
       actor_role: String(existingAppMeta.role ?? "OWNER"),
@@ -319,6 +470,8 @@ export async function POST(req: Request) {
       metadata: {
         license_code: claimedLicense.license_code,
         plan_code: claimedLicense.plan_code,
+        payment_reference: paymentReference,
+        payment_id: payment.id,
         renewal_days: claimedLicense.renewal_days,
         current_period_end: nextPeriodEnd,
       },
@@ -330,6 +483,7 @@ export async function POST(req: Request) {
       success: true,
       tenantId,
       planCode: claimedLicense.plan_code,
+      paymentReference,
       status: "ACTIVE",
       currentPeriodEnd: nextPeriodEnd,
       message: "License redeemed and hospitality subscription activated.",
